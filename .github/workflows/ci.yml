@@ -24,22 +24,42 @@ concurrency:
 permissions:
   contents: read
 
-# TWO INDEPENDENT JOBS, AND DELIBERATELY NO `needs:` BETWEEN THEM. `check` proves the checks pass;
-# `checks-present` proves the checks that passed are the ones this repository claims to have. The
-# second question is not downstream of the first -- a check silently disappearing is exactly the
-# case where the first job goes green with less coverage than yesterday, so making the inventory
-# wait on the run it is meant to police would defeat it. Both run on every push and each reports its
-# own verdict.
+# The native checks, the all-system evaluation and the inventory are independent verdicts. The
+# matrix builds every check on hardware of its declared architecture; the lazy cross-system pass
+# proves no declared system is hidden; the inventory proves a check did not disappear while both
+# stayed green.
 jobs:
   check:
-    name: nix flake check (every declared system)
+    name: nix flake check (${{ matrix.system }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-latest
+          - system: aarch64-linux
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: nix flake check (${{ matrix.system }})
+        run: |
+          set -euo pipefail
+          actual=$(nix eval --impure --raw --expr builtins.currentSystem)
+          if [ "$actual" != "${{ matrix.system }}" ]; then
+            echo "runner is '$actual', expected '${{ matrix.system }}'" >&2
+            exit 1
+          fi
+          nix flake check --keep-going --print-build-logs
+
+  eval-all-systems:
+    name: every declared system and check is covered
     runs-on: ubuntu-latest
-    # No run history exists for this repository yet -- this workflow is the first. Sized from the
-    # sibling that does the same work (a nixidy render through the real app grammar) and completes
-    # in about a minute on a warm cache, with a wide margin for a cold one on first run. Revisit
-    # against real durations from `gh run list` once a handful have landed; the number exists so a
-    # HUNG job fails instead of holding a runner and the concurrency slot indefinitely, not as a
-    # performance target.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -47,32 +67,32 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+      # nixidy parses rendered YAML through an intentional import-from-derivation. A cross-system
+      # `nix flake check --all-systems --no-build` therefore cannot evaluate these checks: no-build
+      # forbids the fromYAML derivation evaluation needs, while building the ARM derivation on this
+      # x86 runner would be equally false coverage. The two native matrix jobs above perform the
+      # complete evaluation and build. This independent lazy pass proves that their matrix still
+      # names every system and every check the flake declares.
+      - name: assert every system and check is covered
+        run: |
+          set -euo pipefail
 
-      # --all-systems is NOT optional here, and is the whole reason this file spells the command out
-      # rather than running a bare `nix flake check`.
-      #
-      # Without it, `nix flake check` evaluates only the checks for the RUNNER's own system and
-      # prints "omitted these incompatible systems" as a warning -- then exits 0. Every other system
-      # the flake declares goes unevaluated while CI reports green: a check that passed having
-      # tested nothing, which is the precise failure mode checks/ in this repository exists to
-      # refuse. Shipping it in this file would be self-refuting.
-      #
-      # `forAllSystems` in flake.nix is deliberately narrow so this can be strict: nixidy's
-      # `fromYAML` is import-from-derivation, so evaluating these checks for a foreign system needs
-      # a builder for that system before the check even exists, and no runner has one. Only the
-      # platform that can genuinely be evaluated is declared, and it really is evaluated.
-      #
-      # --keep-going: one failing check must not abort the checks that have not run yet. The three
-      # checks here answer three different questions -- what the catalogue resolves to, what the
-      # cluster module refuses, and what the manifests actually contain -- and a reader who is shown
-      # only the first failure cannot tell whether one thing broke or all three did. Every check
-      # reports its own verdict; the run is still red if any of them failed.
-      #
-      # --print-build-logs: cluster-render's whole output IS its log -- it asserts field by field
-      # and prints an ok/FAIL line for each. Without the build log in the run output, a red mark
-      # here names a derivation and nothing else.
-      - name: nix flake check (all systems)
-        run: nix flake check --all-systems --keep-going --print-build-logs
+          expected_systems='["aarch64-linux","x86_64-linux"]'
+          actual_systems=$(nix eval --json .#checks --apply builtins.attrNames)
+          if [ "$actual_systems" != "$expected_systems" ]; then
+            echo "::error::declared systems changed: expected $expected_systems, got $actual_systems"
+            exit 1
+          fi
+
+          expected_checks='["clients-eval","cluster-eval","cluster-render"]'
+          for system in aarch64-linux x86_64-linux; do
+            actual_checks=$(nix eval --json ".#checks.$system" --apply builtins.attrNames)
+            if [ "$actual_checks" != "$expected_checks" ]; then
+              echo "::error::$system checks changed: expected $expected_checks, got $actual_checks"
+              exit 1
+            fi
+            echo "$system: $actual_checks"
+          done
 
   checks-present:
     name: the declared checks are still declared
