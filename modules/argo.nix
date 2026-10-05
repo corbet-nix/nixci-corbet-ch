@@ -49,6 +49,8 @@ let
   };
 in
 {
+  imports = [ ./argo-jobs.nix ];
+
   options.nixci.argo = {
     project = mkOption {
       type = types.str;
@@ -88,6 +90,7 @@ in
         default = { };
         description = "Extra chart values, merged over the module's own.";
       };
+
     };
 
     events = {
@@ -121,6 +124,7 @@ in
         createNamespace = cfg.createNamespaces;
         syncPolicy.syncOptions.serverSideApply = true;
         annotations."argocd.argoproj.io/compare-options" = "ServerSideDiff=true";
+
 
         helm.releases.argo-workflows = {
           chart = chart "https://argoproj.github.io/argo-helm" "argo-workflows"
