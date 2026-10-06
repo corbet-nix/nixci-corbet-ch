@@ -49,6 +49,7 @@
       nixidyModules.repositoryPolicy = ./modules/repositories.nix;
       # Argo Workflows + Argo Events as a forge-agnostic scheduler (vendor charts, pinned).
       nixidyModules.argo = ./modules/argo.nix;
+      nixidyModules.toolchainRuntime = ./modules/toolchain-runtime.nix;
 
       # The host plane, for the commands a person drives this platform with. Here the system is nix,
       # so the backend installs; on Arch there is nothing to install FROM, so the policy module IS
@@ -95,6 +96,10 @@
           clients-eval = import ./checks/clients-eval.nix { inherit pkgs; };
           repository-policy = import ./checks/repository-policy.nix { inherit pkgs; };
           reconciliation = import ./checks/reconciliation.nix { inherit pkgs; };
+          toolchain-runtime = import ./checks/toolchain-runtime.nix {
+            inherit pkgs nixidy;
+            argoModule = self.nixidyModules.argo;
+          };
 
           # 1b. The Argo module, rendered through the real renderer from examples/argo: the chart
           # fetches (content-hash pinned) and the whole manifest tree must build.

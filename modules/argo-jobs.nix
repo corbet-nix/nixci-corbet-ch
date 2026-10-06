@@ -11,6 +11,7 @@ let
     };
   };
 in {
+  imports = [ ./toolchain-runtime.nix ];
   options.nixci.argo.workflows = {
       jobRunner = {
         enable = mkEnableOption "a ccid WorkflowTemplate for exact staged jobs";
@@ -26,6 +27,7 @@ in {
       };
   };
   config = mkIf (cfg.workflows.enable && cfg.workflows.jobRunner.enable) {
+    nixci.argo.workflows.jobRunner.environment = config.nixci.toolchainRuntime.environment;
     applications.argo-workflows = {
         yamls = lib.optional cfg.workflows.jobRunner.enable (builtins.toJSON {
           apiVersion = "argoproj.io/v1alpha1";
