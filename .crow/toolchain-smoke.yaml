@@ -31,6 +31,8 @@ steps:
   - name: selected-checks
     image: bash
     environment:
+      FORGEJO_TOKEN:
+        from_secret: forgejo_token
       CCID_REVISION: '81ebac8e86e20bc93b69d5e912bbcb0c0d036d58'
     commands:
       - |
@@ -43,6 +45,24 @@ steps:
         test "$("$CI_TOOL_BINARY" source-revision)" = "$CCID_REVISION"
         TMPDIR="$${TMPDIR:-/tmp}"
         export TMPDIR
+        test -n "$FORGEJO_TOKEN"
+        export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_COUNT=4 GIT_TERMINAL_PROMPT=0
+        export GIT_CONFIG_KEY_0=credential.https://git.corbet.ch.helper GIT_CONFIG_VALUE_0=
+        export GIT_CONFIG_KEY_1=credential.https://git.corbet.ch.helper
+        export GIT_CONFIG_VALUE_1='!f() {
+          test "$1" = get || return 0
+          protocol= host=
+          while IFS="=" read -r key value; do
+            case "$key" in protocol) protocol=$value ;; host) host=$value ;; esac
+          done
+          case "$protocol://$host" in
+            https://git.corbet.ch|https://forge.corbet.ch)
+              printf "username=oauth2\npassword=%s\n" "$FORGEJO_TOKEN" ;;
+          esac
+        }; f'
+        export GIT_CONFIG_KEY_2=credential.https://forge.corbet.ch.helper GIT_CONFIG_VALUE_2=
+        export GIT_CONFIG_KEY_3=credential.https://forge.corbet.ch.helper
+        export GIT_CONFIG_VALUE_3="$GIT_CONFIG_VALUE_1"
         if test -n "$CCID_JOB_REQUEST"; then
           request_file=$(mktemp)
           trap 'rm -f -- "$request_file"' EXIT
