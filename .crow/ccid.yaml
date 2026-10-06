@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # ccid verified by Crow build 328; exact native artifact checked by the helper.
-# cfrg placement artifact: CFRG_REVISION pending first cfrg Crow build (fails closed until filled).
+# cfrg placement artifact pinned to Crow333/25 (rev 1b449f7, verified receipt).
 when:
   - event: manual
 skip_clone: true
@@ -11,8 +11,8 @@ variables:
   CI_TOOL_SHA256: {default: ""}
   CI_TOOL_BINARY: {default: ""}
   CI_TOOL_BINARY_SHA256: {default: ""}
-  CI_FORGE_BINARY: {default: "/solid/apps/cache/forge-sync-tools/cfrg/PLACEHOLDER-cfrg-revision/cfrg"}
-  CI_FORGE_BINARY_SHA256: {default: "PLACEHOLDER-cfrg-sha256"}
+  CI_FORGE_BINARY: {default: "/workspaces/ci-tools/cfrg/1b449f721d8b9685fa959aa4c41ff55da7994700/x86_64-unknown-linux-gnu/cfrg"}
+  CI_FORGE_BINARY_SHA256: {default: "4daed76936dd77a39d1e73c627951bfc84a8645a81dcdc3437aaa6fd580a275b"}
   CHECKS: {default: "native"}
   CI_JOBS: {default: ""}
   CI_TEST_THREADS: {default: ""}
@@ -33,7 +33,7 @@ steps:
       FORGEJO_TOKEN:
         from_secret: forgejo_token
       CCID_REVISION: '81ebac8e86e20bc93b69d5e912bbcb0c0d036d58'
-      CFRG_REVISION: 'PLACEHOLDER-cfrg-revision'
+      CFRG_REVISION: '1b449f721d8b9685fa959aa4c41ff55da7994700'
     commands:
       - |
         set -eu
