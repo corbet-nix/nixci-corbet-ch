@@ -15,7 +15,7 @@ let
   }).config;
   values = {
     enable = true;
-    binary = "/opt/ccid/pinned/ccid";
+    binary = "/opt/cfrg/pinned/cfrg";
     user = "replicator";
     binarySha256 = lib.concatStrings (lib.replicate 64 "a");
     toolRevision = lib.concatStrings (lib.replicate 40 "a");

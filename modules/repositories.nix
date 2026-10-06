@@ -101,8 +101,8 @@ in
     ci = mkOption { type = types.attrsOf ciType; default = { }; description = "Available CI instances and their primary forge relationships."; };
     repositories = mkOption { type = types.attrsOf repoType; default = { }; description = "Logical repository IDs and explicitly declared placements."; };
     placementRules = mkOption { type = types.listOf ruleType; default = [ ]; description = "Attribute-based constraints over explicit repository placements."; };
-    policy = mkOption { type = types.attrs; readOnly = true; description = "Validated ccid schema-1 policy value; serialize as JSON for ccid forge."; };
-    json = mkOption { type = types.str; readOnly = true; description = "Validated ccid policy JSON. Contains no credentials."; };
+    policy = mkOption { type = types.attrs; readOnly = true; description = "Validated placement schema-1 policy value; serialize as JSON for cfrg."; };
+    json = mkOption { type = types.str; readOnly = true; description = "Validated placement policy JSON. Contains no credentials."; };
     primaryUrls = mkOption { type = types.attrsOf types.str; readOnly = true; description = "Logical repository to its CI-derived primary URL, for runner registration and checks."; };
   };
   config.nixci.delivery = {

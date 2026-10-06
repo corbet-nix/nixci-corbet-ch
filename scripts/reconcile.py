@@ -86,7 +86,7 @@ def verified_binary(settings):
     revision = settings.get("tool_revision")
     if not expected or not revision:
         raise ValueError("missing-binary-identity")
-    descriptor = os.memfd_create("ccid-reconciliation", os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING)
+    descriptor = os.memfd_create("cfrg-reconciliation", os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING)
     try:
         source = os.open(settings["binary"], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
         with os.fdopen(source, "rb") as stream, os.fdopen(os.dup(descriptor), "wb") as snapshot:
@@ -130,7 +130,7 @@ def run(settings):
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
                     return 75
-                with verified_binary(settings) as binary, tempfile.TemporaryDirectory(prefix="ccid-reconcile-") as temporary:
+                with verified_binary(settings) as binary, tempfile.TemporaryDirectory(prefix="cfrg-reconcile-") as temporary:
                     return reconcile(settings, state, Path(temporary), binary)
     except (OSError, ValueError, subprocess.TimeoutExpired):
         # Never leave a stale complete report after a failed verification. If
@@ -166,7 +166,7 @@ def reconcile(settings, state, temporary, binary):
                   "complete": False, "state": "pending", "reason": "in-progress"}
         # Persist intent before running so a crash never leaves stale success.
         atomic_json(report_path, record)
-        command = [executable, "forge", "sync", "--policy", entry["policy_file"],
+        command = [executable, "sync", "--policy", entry["policy_file"],
                    "--repository", repository, "--all-refs", "--apply", "--timeout", str(entry["timeout_seconds"])]
         for destination in entry["destinations"]:
             command.extend(["--to", destination])
@@ -188,7 +188,7 @@ def reconcile(settings, state, temporary, binary):
                               state="complete" if code == 0 and report["complete"] else "pending",
                               reason="verified" if code == 0 and report["complete"] else "reconciliation-incomplete")
             except subprocess.TimeoutExpired:
-                # ccid normally enforces its own deadline and owns its Git
+                # cfrg normally enforces its own deadline and owns its Git
                 # process groups. Stop the service on a broken outer bound;
                 # systemd KillMode=control-group cleans all descendants.
                 record.update(reason="outer-timeout", finished_at=time.time())

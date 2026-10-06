@@ -13,24 +13,24 @@ let
       command = [ cfg.workflows.jobRunner.shell "-ceu" ];
       args = [ ''
         set -o pipefail
-        printf '%s  %s\n' "$CCID_STATUS_BINARY_SHA256" "$CCID_STATUS_BINARY" | sha256sum --check --strict
+        printf '%s  %s\n' "$CFRG_STATUS_BINARY_SHA256" "$CFRG_STATUS_BINARY" | sha256sum --check --strict
         state=${state}
         if [ "$state" = terminal ]; then
           state=failure
           if [ "$WORKFLOW_STATUS" = Succeeded ]; then state=success; fi
         fi
-        "$CCID_STATUS_BINARY" --commit "$(printf '%s' "$CCID_JOB_REQUEST" | jq -er .commit)" \
+        "$CFRG_STATUS_BINARY" status --commit "$(printf '%s' "$CCID_JOB_REQUEST" | jq -er .commit)" \
           --name "ccid/$(printf '%s' "$CCID_JOB_REQUEST" | jq -er .job)" \
-          --url "$CCID_STATUS_RUN_URL" --started "$(date -d "$WORKFLOW_CREATED" +%s)" --state "$state"
+          --url "$CFRG_STATUS_RUN_URL" --started "$(date -d "$WORKFLOW_CREATED" +%s)" --state "$state"
       '' ];
       env = lib.mapAttrsToList (name: value: { inherit name value; })
         (config.nixci.toolchainRuntime.environment // cfg.workflows.jobRunner.environment // {
           CCID_JOB_REQUEST = "{{workflow.parameters.request}}";
-          CCID_STATUS_BINARY = reporter.binary;
-          CCID_STATUS_BINARY_SHA256 = reporter.sha256;
-          CCID_STATUS_CONFIG = reporter.configFile;
-          CCID_STATUS_STATE_DIR = reporter.stateDirectory;
-          CCID_STATUS_RUN_URL = reporter.runUrl;
+          CFRG_STATUS_BINARY = reporter.binary;
+          CFRG_STATUS_BINARY_SHA256 = reporter.sha256;
+          CFRG_STATUS_CONFIG = reporter.configFile;
+          CFRG_STATUS_STATE_DIR = reporter.stateDirectory;
+          CFRG_STATUS_RUN_URL = reporter.runUrl;
           WORKFLOW_CREATED = "{{workflow.creationTimestamp}}";
           WORKFLOW_STATUS = if state == "terminal" then "{{workflow.status}}" else "";
         }) ++ lib.mapAttrsToList (name: ref: {
@@ -62,7 +62,7 @@ in {
         priorityClassName = mkOption { type = types.nullOr types.str; default = null; description = "Optional existing pod priority class."; };
         status = {
           enable = mkEnableOption "separate native-status entry and exit containers";
-          binary = mkOption { type = types.str; default = ""; description = "Trusted mounted ccid-status binary."; };
+          binary = mkOption { type = types.str; default = ""; description = "Trusted mounted cfrg binary (cfrg status)."; };
           sha256 = mkOption { type = types.str; default = ""; description = "Verified reporter binary SHA-256."; };
           configFile = mkOption { type = types.str; default = ""; description = "Trusted mounted status target configuration."; };
           stateDirectory = mkOption { type = types.str; default = ""; description = "Persistent shared reporter pacing/journal directory."; };

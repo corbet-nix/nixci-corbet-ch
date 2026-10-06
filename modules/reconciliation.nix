@@ -7,11 +7,11 @@ let
   absolute = types.strMatching "/.*";
   name = types.strMatching "[A-Za-z0-9_][A-Za-z0-9_.-]*";
   state = "/var/lib/${cfg.stateDirectory}";
-  credentialSettings = pkgs.writeText "ccid-reconciliation-credentials.json" (builtins.toJSON cfg.credentials);
-  askpass = pkgs.writeShellScript "ccid-reconciliation-askpass" ''
+  credentialSettings = pkgs.writeText "cfrg-reconciliation-credentials.json" (builtins.toJSON cfg.credentials);
+  askpass = pkgs.writeShellScript "cfrg-reconciliation-askpass" ''
     exec ${pkgs.python3}/bin/python3 ${../scripts/askpass.py} ${credentialSettings} "$@"
   '';
-  settings = pkgs.writeText "ccid-forge-reconcile.json" (builtins.toJSON {
+  settings = pkgs.writeText "cfrg-forge-reconcile.json" (builtins.toJSON {
     binary = cfg.binary;
     binary_sha256 = cfg.binarySha256;
     tool_revision = cfg.toolRevision;
@@ -28,10 +28,10 @@ let
   timeout = 30 + lib.foldl' (total: entry: total + entry.timeoutSeconds + entry.pauseSeconds + 30) 0 (lib.attrValues cfg.repositories);
 in {
   options.nixci.reconciliation = {
-    enable = mkEnableOption "bounded periodic ccid forge reconciliation";
-    binary = mkOption { type = absolute; description = "Explicit pinned ccid executable or identity-verifying wrapper. Never downloaded by this module."; };
+    enable = mkEnableOption "bounded periodic cfrg forge reconciliation";
+    binary = mkOption { type = absolute; description = "Explicit pinned cfrg executable or identity-verifying wrapper. Never downloaded by this module."; };
     binarySha256 = mkOption { type = types.strMatching "[0-9a-f]{64}"; description = "Required executable digest; verified sealed bytes are executed without reopening the cache path."; };
-    toolRevision = mkOption { type = types.strMatching "[0-9a-f]{40}|[0-9a-f]{64}"; description = "Expected ccid source-revision, verified before Git requests."; };
+    toolRevision = mkOption { type = types.strMatching "[0-9a-f]{40}|[0-9a-f]{64}"; description = "Expected cfrg source-revision, verified before Git requests."; };
     user = mkOption { type = name; description = "Existing account that owns reports and reads externally supplied credentials."; };
     stateDirectory = mkOption { type = name; default = "ccid-forge-reconcile"; description = "systemd StateDirectory name below /var/lib; owned by the configured user."; };
     environmentFile = mkOption { type = types.nullOr absolute; default = null; description = "Optional runtime environment file, not read or copied into the Nix store."; };
@@ -53,10 +53,10 @@ in {
       default = { };
       type = types.attrsOf (types.submodule {
         options = {
-          policyFile = mkOption { type = absolute; description = "Explicit ccid policy JSON path; its primary is the only source."; };
+          policyFile = mkOption { type = absolute; description = "Explicit cfrg policy JSON path; its primary is the only source."; };
           destinations = mkOption { type = types.listOf name; description = "Explicit allowed secondary forge identifiers."; };
           intervalSeconds = mkOption { type = types.ints.positive; description = "Minimum interval between attempts for this repository, including failures."; };
-          timeoutSeconds = mkOption { type = types.ints.positive; description = "ccid's total reconciliation deadline."; };
+          timeoutSeconds = mkOption { type = types.ints.positive; description = "cfrg's total reconciliation deadline."; };
           pauseSeconds = mkOption { type = types.ints.unsigned; description = "Pacing delay after this repository's attempt, including failures."; };
         };
       });

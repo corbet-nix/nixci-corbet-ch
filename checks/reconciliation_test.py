@@ -71,7 +71,7 @@ sys.exit(0 if complete else 1)
         self.assertEqual(reconcile.run(self.settings), 75)
         commands = [json.loads(line) for line in self.calls.read_text().splitlines()]
         self.assertEqual(len(commands), 2)
-        self.assertEqual(commands[1], ["forge", "sync", "--policy", "/policy.json", "--repository", "online",
+        self.assertEqual(commands[1], ["sync", "--policy", "/policy.json", "--repository", "online",
             "--all-refs", "--apply", "--timeout", "10", "--to", "first", "--to", "second"])
         self.assertEqual(self.report("offline")["state"], "pending")
         self.assertTrue(self.report("online")["complete"])

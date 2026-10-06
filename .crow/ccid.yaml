@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # ccid verified by Crow build 328; exact native artifact checked by the helper.
+# cfrg placement artifact: CFRG_REVISION pending first cfrg Crow build (fails closed until filled).
 when:
   - event: manual
 skip_clone: true
@@ -10,6 +11,8 @@ variables:
   CI_TOOL_SHA256: {default: ""}
   CI_TOOL_BINARY: {default: ""}
   CI_TOOL_BINARY_SHA256: {default: ""}
+  CI_FORGE_BINARY: {default: "/solid/apps/cache/forge-sync-tools/cfrg/PLACEHOLDER-cfrg-revision/cfrg"}
+  CI_FORGE_BINARY_SHA256: {default: "PLACEHOLDER-cfrg-sha256"}
   CHECKS: {default: "native"}
   CI_JOBS: {default: ""}
   CI_TEST_THREADS: {default: ""}
@@ -30,6 +33,7 @@ steps:
       FORGEJO_TOKEN:
         from_secret: forgejo_token
       CCID_REVISION: '81ebac8e86e20bc93b69d5e912bbcb0c0d036d58'
+      CFRG_REVISION: 'PLACEHOLDER-cfrg-revision'
     commands:
       - |
         set -eu
@@ -39,6 +43,10 @@ steps:
         test -n "$CI_TOOL_BINARY_SHA256"
         printf '%s  %s\n' "$CI_TOOL_BINARY_SHA256" "$CI_TOOL_BINARY" | sha256sum --check --strict
         test "$("$CI_TOOL_BINARY" source-revision)" = "$CCID_REVISION"
+        test -n "$CI_FORGE_BINARY"
+        test -n "$CI_FORGE_BINARY_SHA256"
+        printf '%s  %s\n' "$CI_FORGE_BINARY_SHA256" "$CI_FORGE_BINARY" | sha256sum --check --strict
+        test "$("$CI_FORGE_BINARY" source-revision)" = "$CFRG_REVISION"
         TMPDIR="$${TMPDIR:-/tmp}"
         export TMPDIR
         # Scoped HTTPS access for private canonical Git inputs.

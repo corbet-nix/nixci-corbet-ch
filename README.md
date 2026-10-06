@@ -28,7 +28,7 @@ Full reasoning: [`studies/a-forge-is-cis-code-hosting-half.md`](studies/a-forge-
 
 `lib.repositoryPolicy` (also `nixidyModules.repositoryPolicy`) supplies the
 value-only `nixci.delivery` module. It generates the JSON consumed by
-[`ccid forge`](https://github.com/corbet-libs/ccid/blob/main/docs/repository-policy.md).
+[`cfrg`](https://git.corbet.ch/corbet-libs/cfrg).
 The CI declaration selects the primary forge. Repositories declare one or more
 locations, attribute constraints, ordered clone sources and execution fallbacks.
 GitHub, Forgejo, GitLab, Bitbucket and other Git forges use the same policy surface.
@@ -50,7 +50,7 @@ nixci.delivery = {
     locations.upstream = "team/subgroup/widget";
   };
 };
-# config.nixci.delivery.json: validated ccid policy
+# config.nixci.delivery.json: validated placement policy
 # config.nixci.delivery.primaryUrls.widget: runner registration URL
 ```
 
@@ -61,10 +61,10 @@ hosted execution requires public, nonsensitive source. `freeOnly` defaults to tr
 and rejects paid declarations. Collected cqlt evidence remains distinct from
 declared attributes. `checks/repository-policy.nix` covers valid four-forge
 placement and invalid placement, privacy, cost, promotion and coverage inputs;
-the `policy` ccid selector checks its generated JSON with the real runtime.
+the `policy` selector checks its generated JSON with the real runtime (`cfrg validate`).
 
 `nixosModules.reconciliation` provides opt-in periodic reconciliation of an
-explicit repository and destination allowlist with a pinned ccid binary. See
+explicit repository and destination allowlist with a pinned cfrg binary. See
 [periodic reconciliation](docs/reconciliation.md) for timers, durable reports,
 pacing and runtime credential inputs.
 

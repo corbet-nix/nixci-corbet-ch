@@ -1,13 +1,13 @@
 # Periodic forge reconciliation
 
-Import `nixosModules.reconciliation` to schedule the existing `ccid forge sync`
+Import `nixosModules.reconciliation` to schedule the existing `cfrg sync`
 command. It is disabled by default and creates no repositories or credentials.
 
 ```nix
 imports = [ inputs.nixci.nixosModules.reconciliation ];
 nixci.reconciliation = {
   enable = true;
-  binary = "/opt/ccid/verified-revision/ccid";
+  binary = "/opt/cfrg/verified-revision/cfrg";
   binarySha256 = artifact.binary_sha256; # From the verified build receipt.
   toolRevision = artifact.source_revision;
   user = "replicator"; # Must already be declared by the host.
@@ -23,16 +23,16 @@ nixci.reconciliation = {
 
 The `ccid-forge-reconcile.timer` starts one bounded oneshot service. A file lock
 also prevents overlapping manual invocations. Each due repository runs
-`forge sync --all-refs --to <destination> --apply`, with the primary from its
+`cfrg sync --all-refs --to <destination> --apply`, with the primary from its
 policy and an explicit deadline. Runs continue after an offline destination or
 failed repository, return nonzero overall, and retain the failed state during
 the configured retry interval. `pauseSeconds` paces attempts, including failures.
 No automatic primary promotion, force push, pruning or ref deletion is added.
-ccid refuses divergent refs and missing external LFS/submodule closures.
+cfrg refuses divergent refs and missing external LFS/submodule closures.
 
 The scheduler exits 75 for recorded replica incompleteness or lock contention;
 systemd accepts that temporary outcome so an offline forge cannot block a host
-configuration activation. Reports still say incomplete and `ccid forge sync`
+configuration activation. Reports still say incomplete and `cfrg sync`
 still fails for that scope. Binary/state verification failures, malformed output
 and outer timeouts exit 1 and remain failed system units. Pacing preserves this
 distinction across skipped attempts.
@@ -40,15 +40,15 @@ distinction across skipped attempts.
 `tickSeconds` defaults to 60. `stateDirectory` defaults to the name
 `ccid-forge-reconcile` below `/var/lib`; the service user owns it with mode 0700.
 Each `<repository>.json` is atomically replaced and fsynced before and after an
-attempt. It includes attempt times, pending/complete state, exit code and ccid's
+attempt. It includes attempt times, pending/complete state, exit code and cfrg's
 full JSON result. `complete` describes the requested destinations; consult
 `result.repository_complete` for completion across every declared replica.
 An interrupted attempt remains pending. Reports are current observations, not
 an append-only audit log. systemd bounds the entire pass and cleans descendants
-if ccid overruns its own deadline.
+if cfrg overruns its own deadline.
 
 Set both `binarySha256` (SHA-256 hex) and
-`toolRevision` (the expected `ccid source-revision`). The scheduler verifies the
+`toolRevision` (the expected `cfrg source-revision`). The scheduler verifies the
 pair once per pass before any Git request; mismatch leaves repositories pending.
 It hashes a bounded snapshot in a sealed Linux memfd and executes those same
 immutable bytes for revision inspection and every sync. Replacing or modifying
