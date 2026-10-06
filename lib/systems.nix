@@ -141,13 +141,25 @@
       image = "codeberg.org/forgejo/forgejo";
       chart = null;
 
-      ports = { http = 3000; ssh = 2222; };
+      ports = {
+        http = 3000;
+        ssh = 2222;
+      };
       primaryPort = "http";
 
       state = {
-        data = { mountPath = "/var/lib/gitea"; readOnly = false; };
-        config = { mountPath = "/etc/gitea"; readOnly = false; };
-        lfs = { mountPath = "/var/lib/gitea/data/lfs"; readOnly = false; };
+        data = {
+          mountPath = "/var/lib/gitea";
+          readOnly = false;
+        };
+        config = {
+          mountPath = "/etc/gitea";
+          readOnly = false;
+        };
+        lfs = {
+          mountPath = "/var/lib/gitea/data/lfs";
+          readOnly = false;
+        };
       };
       caches = { };
 
@@ -212,13 +224,25 @@
       image = "gitea/gitea";
       chart = null;
 
-      ports = { http = 3000; ssh = 2222; };
+      ports = {
+        http = 3000;
+        ssh = 2222;
+      };
       primaryPort = "http";
 
       state = {
-        data = { mountPath = "/var/lib/gitea"; readOnly = false; };
-        config = { mountPath = "/etc/gitea"; readOnly = false; };
-        lfs = { mountPath = "/var/lib/gitea/data/lfs"; readOnly = false; };
+        data = {
+          mountPath = "/var/lib/gitea";
+          readOnly = false;
+        };
+        config = {
+          mountPath = "/etc/gitea";
+          readOnly = false;
+        };
+        lfs = {
+          mountPath = "/var/lib/gitea/data/lfs";
+          readOnly = false;
+        };
       };
       caches = { };
 
@@ -299,16 +323,26 @@
       image = "codefloe.com/crowci/crow-server";
       chart = null;
 
-      forges = [ "forgejo" "gitea" "github" ];
+      forges = [
+        "forgejo"
+        "gitea"
+        "github"
+      ];
       forgeEnableEnv = "CROW_{FORGE}";
       forgeUrlEnv = "CROW_{FORGE}_URL";
       agentPort = "grpc";
 
-      ports = { http = 8000; grpc = 9000; };
+      ports = {
+        http = 8000;
+        grpc = 9000;
+      };
       primaryPort = "http";
 
       state = {
-        data = { mountPath = "/var/lib/crow"; readOnly = false; };
+        data = {
+          mountPath = "/var/lib/crow";
+          readOnly = false;
+        };
       };
       caches = { };
 
@@ -333,10 +367,22 @@
       };
 
       credentials = {
-        forgeClient = { env = "CROW_{FORGE}_CLIENT"; required = true; };
-        forgeSecret = { env = "CROW_{FORGE}_SECRET"; required = true; };
-        agentSecret = { env = "CROW_AGENT_SECRET"; required = true; };
-        adminToken = { env = "CROW_ADMIN_TOKEN"; required = false; };
+        forgeClient = {
+          env = "CROW_{FORGE}_CLIENT";
+          required = true;
+        };
+        forgeSecret = {
+          env = "CROW_{FORGE}_SECRET";
+          required = true;
+        };
+        agentSecret = {
+          env = "CROW_AGENT_SECRET";
+          required = true;
+        };
+        adminToken = {
+          env = "CROW_ADMIN_TOKEN";
+          required = false;
+        };
       };
 
       note = ''
@@ -381,16 +427,26 @@
       image = "woodpeckerci/woodpecker-server";
       chart = null;
 
-      forges = [ "forgejo" "gitea" "github" ];
+      forges = [
+        "forgejo"
+        "gitea"
+        "github"
+      ];
       forgeEnableEnv = "WOODPECKER_{FORGE}";
       forgeUrlEnv = "WOODPECKER_{FORGE}_URL";
       agentPort = "grpc";
 
-      ports = { http = 8000; grpc = 9000; };
+      ports = {
+        http = 8000;
+        grpc = 9000;
+      };
       primaryPort = "http";
 
       state = {
-        data = { mountPath = "/var/lib/woodpecker"; readOnly = false; };
+        data = {
+          mountPath = "/var/lib/woodpecker";
+          readOnly = false;
+        };
       };
       caches = { };
 
@@ -409,9 +465,18 @@
       };
 
       credentials = {
-        forgeClient = { env = "WOODPECKER_{FORGE}_CLIENT"; required = true; };
-        forgeSecret = { env = "WOODPECKER_{FORGE}_SECRET"; required = true; };
-        agentSecret = { env = "WOODPECKER_AGENT_SECRET"; required = true; };
+        forgeClient = {
+          env = "WOODPECKER_{FORGE}_CLIENT";
+          required = true;
+        };
+        forgeSecret = {
+          env = "WOODPECKER_{FORGE}_SECRET";
+          required = true;
+        };
+        agentSecret = {
+          env = "WOODPECKER_AGENT_SECRET";
+          required = true;
+        };
       };
 
       note = ''
@@ -437,12 +502,17 @@
 
       artifacts = "nix-store";
 
-      ports = { http = 80; };
+      ports = {
+        http = 80;
+      };
       primaryPort = "http";
 
       state = {
         # READ-ONLY, AND THAT IS KNOWLEDGE RATHER THAN CAUTION -- see the note.
-        store = { mountPath = "/usr/share/nginx/html"; readOnly = true; };
+        store = {
+          mountPath = "/usr/share/nginx/html";
+          readOnly = true;
+        };
       };
       caches = { };
 
@@ -499,7 +569,9 @@
 
       artifacts = "nix-store";
 
-      ports = { http = 8080; };
+      ports = {
+        http = 8080;
+      };
       primaryPort = "http";
 
       state = { };
@@ -517,7 +589,10 @@
       };
 
       credentials = {
-        serverToken = { env = "ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64"; required = true; };
+        serverToken = {
+          env = "ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64";
+          required = true;
+        };
       };
 
       note = ''
@@ -633,22 +708,52 @@
       primaryPort = null;
 
       state = {
-        workspaces = { mountPath = "/workspaces"; readOnly = false; };
+        workspaces = {
+          mountPath = "/workspaces";
+          readOnly = false;
+        };
       };
 
       caches = {
-        nix = { mountPath = "/nix"; env = { }; };
-        cargo = { mountPath = "/caches/cargo"; env.CARGO_HOME = "/caches/cargo"; };
-        sccache = { mountPath = "/caches/sccache"; env.SCCACHE_DIR = "/caches/sccache"; };
-        ccache = { mountPath = "/caches/ccache"; env.CCACHE_DIR = "/caches/ccache"; };
+        nix = {
+          mountPath = "/nix";
+          env = { };
+        };
+        cargo = {
+          mountPath = "/caches/cargo";
+          env.CARGO_HOME = "/caches/cargo";
+        };
+        sccache = {
+          mountPath = "/caches/sccache";
+          env.SCCACHE_DIR = "/caches/sccache";
+        };
+        ccache = {
+          mountPath = "/caches/ccache";
+          env.CCACHE_DIR = "/caches/ccache";
+        };
         go = {
           mountPath = "/caches/go";
-          env = { GOMODCACHE = "/caches/go/mod"; GOCACHE = "/caches/go/build"; };
+          env = {
+            GOMODCACHE = "/caches/go/mod";
+            GOCACHE = "/caches/go/build";
+          };
         };
-        npm = { mountPath = "/caches/npm"; env.npm_config_cache = "/caches/npm"; };
-        uv = { mountPath = "/caches/uv"; env.UV_CACHE_DIR = "/caches/uv"; };
-        bun = { mountPath = "/caches/bun"; env.BUN_INSTALL_CACHE_DIR = "/caches/bun"; };
-        deno = { mountPath = "/caches/deno"; env.DENO_DIR = "/caches/deno"; };
+        npm = {
+          mountPath = "/caches/npm";
+          env.npm_config_cache = "/caches/npm";
+        };
+        uv = {
+          mountPath = "/caches/uv";
+          env.UV_CACHE_DIR = "/caches/uv";
+        };
+        bun = {
+          mountPath = "/caches/bun";
+          env.BUN_INSTALL_CACHE_DIR = "/caches/bun";
+        };
+        deno = {
+          mountPath = "/caches/deno";
+          env.DENO_DIR = "/caches/deno";
+        };
       };
 
       env = {
@@ -660,7 +765,10 @@
       readiness = null;
 
       credentials = {
-        agentSecret = { env = "CROW_AGENT_SECRET"; required = true; };
+        agentSecret = {
+          env = "CROW_AGENT_SECRET";
+          required = true;
+        };
       };
 
       note = ''
@@ -727,7 +835,10 @@
       readiness = null;
 
       credentials = {
-        agentSecret = { env = "WOODPECKER_AGENT_SECRET"; required = true; };
+        agentSecret = {
+          env = "WOODPECKER_AGENT_SECRET";
+          required = true;
+        };
       };
 
       note = ''
@@ -777,7 +888,10 @@
         # NO `env`: this is chart-delivered, so nothing here renders a container and the credential
         # is consumed by NAME through the chart's own values. The module publishes it rather than
         # pretending to inject it.
-        forgeToken = { env = null; required = true; };
+        forgeToken = {
+          env = null;
+          required = true;
+        };
       };
 
       note = ''
@@ -831,7 +945,10 @@
       readiness = null;
 
       credentials = {
-        agentToken = { env = null; required = true; };
+        agentToken = {
+          env = null;
+          required = true;
+        };
       };
 
       note = ''

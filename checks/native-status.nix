@@ -1,22 +1,40 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-{ pkgs, nixidy, argoModule, untrustedModule }:
+{
+  pkgs,
+  nixidy,
+  argoModule,
+  untrustedModule,
+}:
 let
   env = nixidy.lib.mkEnv {
     inherit pkgs;
-    modules = [ argoModule untrustedModule ../examples/argo/values.nix {
-      nixci.argo.workflows.jobRunner.status = {
-        enable = true;
-        binary = "/operator/cfrg";
-        sha256 = builtins.concatStringsSep "" (builtins.genList (_: "a") 64);
-        configFile = "/operator/status.toml";
-        stateDirectory = "/state/status";
-        runUrl = "https://ci.example/workflows/{{workflow.namespace}}/{{workflow.name}}";
-        tokenSecrets.CFRG_STATUS_FORGEJO_TOKEN = { name = "status-token"; key = "forgejo"; };
-      };
-      nixci.untrustedCI = { enable = true; namespace = "ccid-untrusted-example"; project = "default"; };
-    } ];
+    modules = [
+      argoModule
+      untrustedModule
+      ../examples/argo/values.nix
+      {
+        nixci.argo.workflows.jobRunner.status = {
+          enable = true;
+          binary = "/operator/cfrg";
+          sha256 = builtins.concatStringsSep "" (builtins.genList (_: "a") 64);
+          configFile = "/operator/status.toml";
+          stateDirectory = "/state/status";
+          runUrl = "https://ci.example/workflows/{{workflow.namespace}}/{{workflow.name}}";
+          tokenSecrets.CFRG_STATUS_FORGEJO_TOKEN = {
+            name = "status-token";
+            key = "forgejo";
+          };
+        };
+        nixci.untrustedCI = {
+          enable = true;
+          namespace = "ccid-untrusted-example";
+          project = "default";
+        };
+      }
+    ];
   };
-in pkgs.runCommand "native-status" { nativeBuildInputs = [ pkgs.yq-go ]; } ''
+in
+pkgs.runCommand "native-status" { nativeBuildInputs = [ pkgs.yq-go ]; } ''
   template=${env.environmentPackage}/argo-workflows/WorkflowTemplate-ccid-job.yaml
   test "$(yq '.spec.entrypoint' "$template")" = reported-run
   test "$(yq '.spec.onExit' "$template")" = status-complete

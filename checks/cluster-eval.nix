@@ -20,7 +20,14 @@
 # THAT something was refused: the cross-plane Secret refusal (it has to name the Secret and both
 # sides), the ordering refusal (it has to name both workloads and both numbers, since a person has
 # to move one), and the unbacked-directory refusal (it has to say which directories and where).
-{ pkgs, lib, nixidy, appsModule, addressingModule, clusterModule }:
+{
+  pkgs,
+  lib,
+  nixidy,
+  appsModule,
+  addressingModule,
+  clusterModule,
+}:
 let
   base = {
     nixidy.target.repository = "https://example.com/example-org/example-gitops.git";
@@ -31,18 +38,25 @@ let
     };
   };
 
-  mkEnv = values: nixidy.lib.mkEnv {
-    inherit pkgs;
-    modules = [ appsModule addressingModule clusterModule base values ];
-  };
+  mkEnv =
+    values:
+    nixidy.lib.mkEnv {
+      inherit pkgs;
+      modules = [
+        appsModule
+        addressingModule
+        clusterModule
+        base
+        values
+      ];
+    };
 
-  renders = values:
-    (builtins.tryEval (builtins.seq (mkEnv values).environmentPackage.drvPath true)).success;
+  renders =
+    values: (builtins.tryEval (builtins.seq (mkEnv values).environmentPackage.drvPath true)).success;
 
   # The assertions themselves rather than the throw they eventually cause.
-  failures = values:
-    map (a: a.message)
-      (lib.filter (a: !a.assertion) (mkEnv values).config.nixidy.assertions);
+  failures =
+    values: map (a: a.message) (lib.filter (a: !a.assertion) (mkEnv values).config.nixidy.assertions);
 
   sorted = lib.sort (a: b: a < b);
 
@@ -84,9 +98,18 @@ let
       forgeUrl = "https://forge.example.com";
       state.data.hostPath = "/example/state/ci-server";
       credentials = {
-        forgeClient = { secret = "example-ci-secrets"; key = "forge-client"; };
-        forgeSecret = { secret = "example-ci-secrets"; key = "forge-secret"; };
-        agentSecret = { secret = "example-ci-secrets"; key = "agent-secret"; };
+        forgeClient = {
+          secret = "example-ci-secrets";
+          key = "forge-client";
+        };
+        forgeSecret = {
+          secret = "example-ci-secrets";
+          key = "forge-secret";
+        };
+        agentSecret = {
+          secret = "example-ci-secrets";
+          key = "agent-secret";
+        };
       };
     };
 
@@ -100,7 +123,9 @@ let
     nixci.controllers.controller = {
       controller = "arc";
       slot = 67;
-      manifests = [ "apiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: controller-gha-rs-controller\n  namespace: example-ci\n" ];
+      manifests = [
+        "apiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: controller-gha-rs-controller\n  namespace: example-ci\n"
+      ];
     };
 
     nixci.runners = {
@@ -114,21 +139,31 @@ let
           nix.hostPath = "/example/build/store";
           cargo.hostPath = "/example/build/cargo";
         };
-        credentials.agentSecret = { secret = "example-runner-secrets"; key = "agent-secret"; };
+        credentials.agentSecret = {
+          secret = "example-runner-secrets";
+          key = "agent-secret";
+        };
       };
 
       pool = {
         runner = "gha-scale-set";
         serves = "remote-forge";
         controller = "controller";
-        credentials.forgeToken = { secret = "example-pool-token"; key = "forge-token"; };
-        manifests = [ "apiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: pool\n  namespace: example-ci-runners\n" ];
+        credentials.forgeToken = {
+          secret = "example-pool-token";
+          key = "forge-token";
+        };
+        manifests = [
+          "apiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: pool\n  namespace: example-ci-runners\n"
+        ];
       };
     };
 
     nixci.jobs.nightly = {
       schedule = "0 4 * * *";
-      manifests = [ "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: nightly\n  namespace: example-ci\n" ];
+      manifests = [
+        "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: nightly\n  namespace: example-ci\n"
+      ];
     };
   };
 
@@ -137,17 +172,20 @@ let
   # woodpecker-agent carries the same single-writer catalogue fact as the warm Crow runner, but
   # has no state whose hostPath could accidentally force Recreate. It is therefore the focused
   # regression for the fact the old hand-written translator dropped.
-  woodpeckerCfg = (mkEnv (lib.recursiveUpdate good {
-    nixci.runners.woodpecker = {
-      runner = "woodpecker-agent";
-      version = "0.0.0";
-      serves = "server";
-      credentials.agentSecret = {
-        secret = "example-woodpecker-agent";
-        key = "agent-secret";
-      };
-    };
-  })).config;
+  woodpeckerCfg =
+    (mkEnv (
+      lib.recursiveUpdate good {
+        nixci.runners.woodpecker = {
+          runner = "woodpecker-agent";
+          version = "0.0.0";
+          serves = "server";
+          credentials.agentSecret = {
+            secret = "example-woodpecker-agent";
+            key = "agent-secret";
+          };
+        };
+      }
+    )).config;
 
   ## ---------------------------------------------------------------------
   ## The failing direction: guards
@@ -157,129 +195,138 @@ let
     # THE HEADLINE INVARIANT. One Secret named from both planes: the runner would be able to read
     # the forge's OAuth client secret and the server's admin token by mounting the object it was
     # already given.
-    one-secret-named-from-both-planes =
-      lib.recursiveUpdate good {
-        nixci.runners.builder.credentials.agentSecret.secret = "example-ci-secrets";
-      };
+    one-secret-named-from-both-planes = lib.recursiveUpdate good {
+      nixci.runners.builder.credentials.agentSecret.secret = "example-ci-secrets";
+    };
 
     # The same breach by the blunter route: a whole-Secret mount rather than a named key.
-    control-secret-mounted-wholesale-in-the-execution-plane =
-      lib.recursiveUpdate good { nixci.runners.builder.envFromSecrets = [ "example-ci-secrets" ]; };
+    control-secret-mounted-wholesale-in-the-execution-plane = lib.recursiveUpdate good {
+      nixci.runners.builder.envFromSecrets = [ "example-ci-secrets" ];
+    };
 
     # The floor under the whole model: one namespace for both planes makes the credential split
     # unenforceable by anything, because both Secret sets are then in reach of both.
-    one-namespace-for-both-planes =
-      lib.recursiveUpdate good { nixci.platform.executionNamespace = "example-ci"; };
+    one-namespace-for-both-planes = lib.recursiveUpdate good {
+      nixci.platform.executionNamespace = "example-ci";
+    };
 
     # A CI server whose forge is not declared: it comes up, serves a login page, and every sign-in
     # fails at the redirect.
-    server-authenticating-against-an-undeclared-forge =
-      lib.recursiveUpdate good { nixci.servers.server.forge = "nonesuch"; };
+    server-authenticating-against-an-undeclared-forge = lib.recursiveUpdate good {
+      nixci.servers.server.forge = "nonesuch";
+    };
 
-    server-against-a-hosted-forge-with-no-url =
-      lib.recursiveUpdate good { nixci.servers.server.forgeUrl = null; };
+    server-against-a-hosted-forge-with-no-url = lib.recursiveUpdate good {
+      nixci.servers.server.forgeUrl = null;
+    };
 
     # THE ORDERING GUARD: the server below the forge it logs in through.
-    server-ordered-below-its-forge =
-      lib.recursiveUpdate good { nixci.servers.server.slot = 63; };
+    server-ordered-below-its-forge = lib.recursiveUpdate good { nixci.servers.server.slot = 63; };
 
     # Nothing else can supply the address -- it is derived from a declared server, on purpose.
-    runner-dialling-an-undeclared-server =
-      lib.recursiveUpdate good { nixci.runners.builder.serves = "nonesuch"; };
+    runner-dialling-an-undeclared-server = lib.recursiveUpdate good {
+      nixci.runners.builder.serves = "nonesuch";
+    };
 
-    pool-registering-against-an-undeclared-forge =
-      lib.recursiveUpdate good { nixci.runners.pool.serves = "nonesuch"; };
+    pool-registering-against-an-undeclared-forge = lib.recursiveUpdate good {
+      nixci.runners.pool.serves = "nonesuch";
+    };
 
     # THE CONTROLLER INTERLOCK. Everything applies, everything reports healthy, no runner appears.
-    pool-with-no-controller =
-      lib.recursiveUpdate good { nixci.controllers.controller.enable = false; };
+    pool-with-no-controller = lib.recursiveUpdate good { nixci.controllers.controller.enable = false; };
 
-    runner-naming-a-controller-that-cannot-reconcile-it =
-      lib.recursiveUpdate good { nixci.runners.builder.controller = "controller"; };
+    runner-naming-a-controller-that-cannot-reconcile-it = lib.recursiveUpdate good {
+      nixci.runners.builder.controller = "controller";
+    };
 
     # A runner whose control plane is a vendor's service: there is nothing here to point it at, and
     # a reference resolving to nothing reads as wiring that exists.
-    external-runner-naming-something-to-serve =
-      lib.recursiveUpdate good {
-        nixci.runners.vendor = {
-          runner = "container-agent";
-          serves = "server";
-          credentials.agentToken = { secret = "example-vendor-token"; key = "token"; };
+    external-runner-naming-something-to-serve = lib.recursiveUpdate good {
+      nixci.runners.vendor = {
+        runner = "container-agent";
+        serves = "server";
+        credentials.agentToken = {
+          secret = "example-vendor-token";
+          key = "token";
         };
       };
+    };
 
     # A reference renders no object at all, so every one of these is a claim about a machine
     # somebody else operates.
-    reference-forge-carrying-state =
-      lib.recursiveUpdate good {
-        nixci.forges.remote-forge.state.data.hostPath = "/example/state/not-ours";
-      };
+    reference-forge-carrying-state = lib.recursiveUpdate good {
+      nixci.forges.remote-forge.state.data.hostPath = "/example/state/not-ours";
+    };
 
-    reference-forge-carrying-a-credential =
-      lib.recursiveUpdate good {
-        nixci.forges.remote-forge.credentials.anything = { secret = "x"; key = "y"; };
+    reference-forge-carrying-a-credential = lib.recursiveUpdate good {
+      nixci.forges.remote-forge.credentials.anything = {
+        secret = "x";
+        key = "y";
       };
+    };
 
     # The grammar renders this one in full, so verbatim objects would be a second untyped copy.
-    image-delivered-workload-passing-verbatim-objects =
-      lib.recursiveUpdate good {
-        nixci.forges.forge.manifests = [ "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: x\n" ];
-      };
+    image-delivered-workload-passing-verbatim-objects = lib.recursiveUpdate good {
+      nixci.forges.forge.manifests = [ "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: x\n" ];
+    };
 
     # The chart's own version is inside the objects delivered; a second copy here is a pin nothing
     # keeps honest.
-    chart-delivered-workload-naming-a-version =
-      lib.recursiveUpdate good { nixci.controllers.controller.version = "0.0.0"; };
+    chart-delivered-workload-naming-a-version = lib.recursiveUpdate good {
+      nixci.controllers.controller.version = "0.0.0";
+    };
 
-    image-delivered-workload-naming-neither-version-nor-image =
-      lib.recursiveUpdate good { nixci.caches.cache.version = null; };
+    image-delivered-workload-naming-neither-version-nor-image = lib.recursiveUpdate good {
+      nixci.caches.cache.version = null;
+    };
 
     # Every directory the software cannot lose must be backed. A forge missing its config directory
     # regenerates its instance secret on every restart and reports itself healthy throughout.
-    workload-with-an-unbacked-state-directory =
-      lib.recursiveUpdate good {
-        nixci.forges.second-forge = {
-          forge = "gitea";
-          version = "0.0.0";
-          slot = 69;
-          state.data.hostPath = "/example/state/second-forge";
-        };
+    workload-with-an-unbacked-state-directory = lib.recursiveUpdate good {
+      nixci.forges.second-forge = {
+        forge = "gitea";
+        version = "0.0.0";
+        slot = 69;
+        state.data.hostPath = "/example/state/second-forge";
       };
+    };
 
-    state-with-no-backing =
-      lib.recursiveUpdate good { nixci.forges.forge.state.data.hostPath = null; };
+    state-with-no-backing = lib.recursiveUpdate good { nixci.forges.forge.state.data.hostPath = null; };
 
-    state-with-both-backings =
-      lib.recursiveUpdate good { nixci.forges.forge.state.data.claim = "example-forge-data"; };
+    state-with-both-backings = lib.recursiveUpdate good {
+      nixci.forges.forge.state.data.claim = "example-forge-data";
+    };
 
     # A cache key that is not the catalogue's mounts a volume nothing reads and wires no
     # environment, which looks like a warm build and is a cold one.
-    cache-key-the-catalogue-does-not-hold =
-      lib.recursiveUpdate good { nixci.runners.builder.caches.maven.hostPath = "/example/build/maven"; };
+    cache-key-the-catalogue-does-not-hold = lib.recursiveUpdate good {
+      nixci.runners.builder.caches.maven.hostPath = "/example/build/maven";
+    };
 
-    credential-role-the-software-does-not-read =
-      lib.recursiveUpdate good {
-        nixci.servers.server.credentials.nonesuch = { secret = "x"; key = "y"; };
+    credential-role-the-software-does-not-read = lib.recursiveUpdate good {
+      nixci.servers.server.credentials.nonesuch = {
+        secret = "x";
+        key = "y";
       };
+    };
 
-    missing-required-credential-role =
-      lib.recursiveUpdate good {
-        nixci.runners.builder.credentials = lib.mkForce { };
-      };
+    missing-required-credential-role = lib.recursiveUpdate good {
+      nixci.runners.builder.credentials = lib.mkForce { };
+    };
 
-    two-workloads-on-one-slot =
-      lib.recursiveUpdate good { nixci.caches.cache.slot = 65; };
+    two-workloads-on-one-slot = lib.recursiveUpdate good { nixci.caches.cache.slot = 65; };
 
-    two-workloads-creating-one-namespace =
-      lib.recursiveUpdate good { nixci.servers.server.createNamespace = true; };
+    two-workloads-creating-one-namespace = lib.recursiveUpdate good {
+      nixci.servers.server.createNamespace = true;
+    };
 
     # A Namespace created by a workload rendered below the grammar carries none of the grammar's
     # protection against being pruned -- and a CI namespace holds the forge's repositories.
-    directly-rendered-workload-anchoring-a-namespace =
-      lib.recursiveUpdate good { nixci.controllers.controller.createNamespace = true; };
+    directly-rendered-workload-anchoring-a-namespace = lib.recursiveUpdate good {
+      nixci.controllers.controller.createNamespace = true;
+    };
 
-    schedule-that-delivers-nothing =
-      lib.recursiveUpdate good { nixci.jobs.nightly.manifests = [ ]; };
+    schedule-that-delivers-nothing = lib.recursiveUpdate good { nixci.jobs.nightly.manifests = [ ]; };
   };
 
   ## ---------------------------------------------------------------------
@@ -290,35 +337,41 @@ let
   ## ---------------------------------------------------------------------
 
   structurallyImpossible = {
-    execution-plane-workload-given-an-exposure-class =
-      lib.recursiveUpdate good { nixci.runners.builder.exposure = "public"; };
+    execution-plane-workload-given-an-exposure-class = lib.recursiveUpdate good {
+      nixci.runners.builder.exposure = "public";
+    };
 
-    execution-plane-workload-given-a-slot =
-      lib.recursiveUpdate good { nixci.runners.builder.slot = 70; };
+    execution-plane-workload-given-a-slot = lib.recursiveUpdate good {
+      nixci.runners.builder.slot = 70;
+    };
 
-    execution-plane-workload-given-its-own-namespace =
-      lib.recursiveUpdate good { nixci.runners.builder.namespace = "example-somewhere-else"; };
+    execution-plane-workload-given-its-own-namespace = lib.recursiveUpdate good {
+      nixci.runners.builder.namespace = "example-somewhere-else";
+    };
 
-    control-plane-workload-given-its-own-namespace =
-      lib.recursiveUpdate good { nixci.servers.server.namespace = "example-somewhere-else"; };
+    control-plane-workload-given-its-own-namespace = lib.recursiveUpdate good {
+      nixci.servers.server.namespace = "example-somewhere-else";
+    };
 
     # A warm runner is the single writer of its own store. There is no replica count anywhere in
     # this module, in either plane, so a second copy cannot be asked for here at all.
-    workload-given-a-replica-count =
-      lib.recursiveUpdate good { nixci.runners.builder.replicas = 2; };
+    workload-given-a-replica-count = lib.recursiveUpdate good { nixci.runners.builder.replicas = 2; };
   };
 
-  wronglyRendered =
-    lib.attrNames (lib.filterAttrs (_: v: v) (lib.mapAttrs (_: renders) mustFail));
-  wronglyAccepted =
-    lib.attrNames (lib.filterAttrs (_: v: v) (lib.mapAttrs (_: renders) structurallyImpossible));
+  wronglyRendered = lib.attrNames (lib.filterAttrs (_: v: v) (lib.mapAttrs (_: renders) mustFail));
+  wronglyAccepted = lib.attrNames (
+    lib.filterAttrs (_: v: v) (lib.mapAttrs (_: renders) structurallyImpossible)
+  );
 
   ## ---------------------------------------------------------------------
   ## Messages, read as text
   ## ---------------------------------------------------------------------
 
-  firstMatching = values: needle:
-    let msgs = lib.filter (m: lib.hasInfix needle m) (failures values); in
+  firstMatching =
+    values: needle:
+    let
+      msgs = lib.filter (m: lib.hasInfix needle m) (failures values);
+    in
     if msgs == [ ] then "" else lib.head msgs;
 
   crossPlaneMessage = firstMatching mustFail.one-secret-named-from-both-planes "example-ci-secrets";
@@ -329,53 +382,86 @@ let
   ## Positive resolution
   ## ---------------------------------------------------------------------
 
-  addressed = (mkEnv (lib.recursiveUpdate good {
-    nixci.platform.origin = "nixci";
-    nixk3s.addressing = {
-      enable = true;
-      bands.example-ci = { base = 64; size = 16; };
-      bindings.nixci = "example-ci";
-    };
-  })).config;
+  addressed =
+    (mkEnv (
+      lib.recursiveUpdate good {
+        nixci.platform.origin = "nixci";
+        nixk3s.addressing = {
+          enable = true;
+          bands.example-ci = {
+            base = 64;
+            size = 16;
+          };
+          bindings.nixci = "example-ci";
+        };
+      }
+    )).config;
 
   results = {
     # ── The floor ─────────────────────────────────────────────────────────────────────────────
-    "an empty platform defines no app in the grammar at all" =
-      emptyCfg.nixk3s.apps == { };
+    "an empty platform defines no app in the grammar at all" = emptyCfg.nixk3s.apps == { };
 
     "an empty platform reports nothing on either plane, nothing rendered, and no slot" =
-      emptyCfg.nixci.controlPlane == [ ] && emptyCfg.nixci.executionPlane == [ ]
-      && emptyCfg.nixci.renderedByGrammar == [ ] && emptyCfg.nixci.renderedDirectly == [ ]
-      && emptyCfg.nixci.notRendered == [ ] && emptyCfg.nixci.slots == { }
-      && emptyCfg.nixci.controlSecrets == [ ] && emptyCfg.nixci.executionSecrets == [ ];
+      emptyCfg.nixci.controlPlane == [ ]
+      && emptyCfg.nixci.executionPlane == [ ]
+      && emptyCfg.nixci.renderedByGrammar == [ ]
+      && emptyCfg.nixci.renderedDirectly == [ ]
+      && emptyCfg.nixci.notRendered == [ ]
+      && emptyCfg.nixci.slots == { }
+      && emptyCfg.nixci.controlSecrets == [ ]
+      && emptyCfg.nixci.executionSecrets == [ ];
 
     "the public platform project still resolves to the delivery default" =
       emptyCfg.nixci.platform.project == "default";
 
-    "an empty platform raises no assertion of its own -- an unused module must be silent" =
-      lib.all (a: a.assertion) emptyCfg.nixidy.assertions;
+    "an empty platform raises no assertion of its own -- an unused module must be silent" = lib.all (
+      a: a.assertion
+    ) emptyCfg.nixidy.assertions;
 
     # ── The control ───────────────────────────────────────────────────────────────────────────
     "a complete platform on both planes renders" = renders good;
 
     "the two planes are exactly the workloads their catalogue entries put there" =
-      sorted goodCfg.nixci.controlPlane == [ "cache" "controller" "forge" "nightly" "remote-forge" "server" ]
-      && sorted goodCfg.nixci.executionPlane == [ "builder" "pool" ];
+      sorted goodCfg.nixci.controlPlane == [
+        "cache"
+        "controller"
+        "forge"
+        "nightly"
+        "remote-forge"
+        "server"
+      ]
+      &&
+        sorted goodCfg.nixci.executionPlane == [
+          "builder"
+          "pool"
+        ];
 
     "the render split is countable: images through the grammar, charts and schedules below it" =
-      sorted goodCfg.nixci.renderedByGrammar == [ "builder" "cache" "forge" "server" ]
-      && sorted goodCfg.nixci.renderedDirectly == [ "controller" "nightly" "pool" ]
+      sorted goodCfg.nixci.renderedByGrammar == [
+        "builder"
+        "cache"
+        "forge"
+        "server"
+      ]
+      &&
+        sorted goodCfg.nixci.renderedDirectly == [
+          "controller"
+          "nightly"
+          "pool"
+        ]
       && goodCfg.nixci.notRendered == [ "remote-forge" ];
 
     "the three routes are disjoint and together account for every declared workload" =
       lib.intersectLists goodCfg.nixci.renderedByGrammar goodCfg.nixci.renderedDirectly == [ ]
-      && lib.length
-        (goodCfg.nixci.renderedByGrammar ++ goodCfg.nixci.renderedDirectly
-        ++ goodCfg.nixci.notRendered) == 8;
+      &&
+        lib.length (
+          goodCfg.nixci.renderedByGrammar ++ goodCfg.nixci.renderedDirectly ++ goodCfg.nixci.notRendered
+        ) == 8;
 
     "a declared platform's whole contribution to the render is exactly the workloads it renders" =
-      sorted (lib.subtractLists (lib.attrNames emptyCfg.applications) (lib.attrNames goodCfg.applications))
-      == sorted (goodCfg.nixci.renderedByGrammar ++ goodCfg.nixci.renderedDirectly);
+      sorted (
+        lib.subtractLists (lib.attrNames emptyCfg.applications) (lib.attrNames goodCfg.applications)
+      ) == sorted (goodCfg.nixci.renderedByGrammar ++ goodCfg.nixci.renderedDirectly);
 
     # ── THE PLANE SEPARATION, RESOLVED ────────────────────────────────────────────────────────
     "a workload's namespace is its PLANE's, and nothing declared it" =
@@ -391,11 +477,20 @@ let
 
     "the credential split is data: the two planes' Secret sets are disjoint" =
       sorted goodCfg.nixci.controlSecrets == [ "example-ci-secrets" ]
-      && sorted goodCfg.nixci.executionSecrets == [ "example-pool-token" "example-runner-secrets" ]
+      &&
+        sorted goodCfg.nixci.executionSecrets == [
+          "example-pool-token"
+          "example-runner-secrets"
+        ]
       && lib.intersectLists goodCfg.nixci.controlSecrets goodCfg.nixci.executionSecrets == [ ];
 
     "no runner can appear in the slot report, because there is no slot option on that plane" =
-      goodCfg.nixci.slots == { forge = 64; server = 65; cache = 66; controller = 67; }
+      goodCfg.nixci.slots == {
+        forge = 64;
+        server = 65;
+        cache = 66;
+        controller = 67;
+      }
       && goodCfg.nixci.slots == goodCfg.nixci.clusterSlots;
 
     "catalogue singleWriter reaches an otherwise stateless warm Woodpecker agent" =
@@ -419,8 +514,7 @@ let
     # Whether the software may WRITE a directory is the catalogue's, not the declaration's -- there
     # is no `readOnly` option on a backing anywhere in this module.
     "a cache server serves its store READ-ONLY, and nothing in a declaration can change that" =
-      goodCfg.nixk3s.apps.cache.state.store.readOnly
-      && !goodCfg.nixk3s.apps.forge.state.data.readOnly;
+      goodCfg.nixk3s.apps.cache.state.store.readOnly && !goodCfg.nixk3s.apps.forge.state.data.readOnly;
 
     "a backed cache is mounted AND wired; one that is not backed is neither" =
       goodCfg.nixk3s.apps.builder.state.cargo.mountPath == "/caches/cargo"
@@ -473,19 +567,16 @@ let
 
     # ── The band model ────────────────────────────────────────────────────────────────────────
     "with the band model in the render, grammar-rendered workloads carry the declaring origin" =
-      addressed.nixk3s.apps.server.origin == "nixci"
-      && addressed.nixk3s.apps.server.slot == 65;
+      addressed.nixk3s.apps.server.origin == "nixci" && addressed.nixk3s.apps.server.slot == 65;
 
     "and a runner is stamped with the origin and NO number, which is right for a workload with no Service" =
-      addressed.nixk3s.apps.builder.origin == "nixci"
-      && addressed.nixk3s.apps.builder.slot == null;
+      addressed.nixk3s.apps.builder.origin == "nixci" && addressed.nixk3s.apps.builder.slot == null;
 
     "without that switch the grammar's apps name no origin at all -- those are the band model's terms" =
       goodCfg.nixk3s.apps.server.origin == null && goodCfg.nixk3s.apps.server.slot == null;
 
     # ── The failing direction ─────────────────────────────────────────────────────────────────
-    "every guard fires: nothing in the must-fail set renders" =
-      wronglyRendered == [ ];
+    "every guard fires: nothing in the must-fail set renders" = wronglyRendered == [ ];
 
     "the separation is structural: every plane-crossing declaration is an unknown option" =
       wronglyAccepted == [ ];
@@ -502,14 +593,12 @@ let
       && lib.hasInfix "64" orderingMessage;
 
     "the unbacked-directory refusal says which directories the software writes, and where" =
-      lib.hasInfix "/var/lib/gitea" unbackedMessage
-      && lib.hasInfix "/etc/gitea" unbackedMessage;
+      lib.hasInfix "/var/lib/gitea" unbackedMessage && lib.hasInfix "/etc/gitea" unbackedMessage;
   };
 
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
-if failed == [ ]
-then
+if failed == [ ] then
   pkgs.writeText "nixci-cluster-eval" ''
     control renders, the floor holds, and every guard fires:
     ${lib.concatMapStringsSep "\n" (n: "  refused: ${n}") (lib.attrNames mustFail)}
@@ -520,8 +609,10 @@ else
   throw ''
     nixci: cluster-eval check failed. Failing assertions:
     ${lib.concatMapStringsSep "\n" (f: "  - ${f}") failed}
-    ${lib.optionalString (wronglyRendered != [ ])
-      "Declarations that rendered but had to be refused: ${lib.concatStringsSep ", " wronglyRendered}"}
+    ${lib.optionalString (
+      wronglyRendered != [ ]
+    ) "Declarations that rendered but had to be refused: ${lib.concatStringsSep ", " wronglyRendered}"}
     ${lib.optionalString (wronglyAccepted != [ ])
-      "Declarations that evaluated but had to be unknown options: ${lib.concatStringsSep ", " wronglyAccepted}"}
+      "Declarations that evaluated but had to be unknown options: ${lib.concatStringsSep ", " wronglyAccepted}"
+    }
   ''

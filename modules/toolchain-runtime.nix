@@ -4,7 +4,8 @@
 let
   cfg = config.nixci.toolchainRuntime;
   absolutePath = lib.types.strMatching "/[^:[:space:]]+";
-in {
+in
+{
   options.nixci.toolchainRuntime = {
     enable = lib.mkEnableOption "host-backed nix-ld support for downloaded toolchains";
     loader = lib.mkOption {
