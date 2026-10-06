@@ -27,7 +27,9 @@
 
   # A cluster fact the app grammar refuses to guess: which node holds the directories that node-path
   # state lives on. Set once here instead of on every workload.
-  nixk3s.appPlatform.hostPathNodeSelector = { "kubernetes.io/hostname" = "example-node"; };
+  nixk3s.appPlatform.hostPathNodeSelector = {
+    "kubernetes.io/hostname" = "example-node";
+  };
 
   # The band model, with the layout a consumer would supply. Every value is invented: the model
   # ships no band, no base and no binding, because which category owns which run of the number space
@@ -92,10 +94,22 @@
     # FOUR ROLES, ONE CONTROL-PLANE SECRET. The forge's OAuth client secret and the admin token are
     # in here; neither is reachable from the execution plane, which has its own Secret below.
     credentials = {
-      forgeClient = { secret = "example-ci-secrets"; key = "forge-client"; };
-      forgeSecret = { secret = "example-ci-secrets"; key = "forge-secret"; };
-      agentSecret = { secret = "example-ci-secrets"; key = "agent-secret"; };
-      adminToken = { secret = "example-ci-secrets"; key = "admin-token"; };
+      forgeClient = {
+        secret = "example-ci-secrets";
+        key = "forge-client";
+      };
+      forgeSecret = {
+        secret = "example-ci-secrets";
+        key = "forge-secret";
+      };
+      agentSecret = {
+        secret = "example-ci-secrets";
+        key = "agent-secret";
+      };
+      adminToken = {
+        secret = "example-ci-secrets";
+        key = "admin-token";
+      };
     };
   };
 
@@ -164,11 +178,17 @@
       caches = {
         nix.hostPath = "/example/build/store";
         cargo.hostPath = "/example/build/cargo";
-        go = { hostPath = "/example/build/go"; hostPathType = "DirectoryOrCreate"; };
+        go = {
+          hostPath = "/example/build/go";
+          hostPathType = "DirectoryOrCreate";
+        };
       };
       # A DIFFERENT SECRET FROM THE SERVER'S, carrying the same shared value and nothing else. Name
       # the server's here instead and evaluation fails.
-      credentials.agentSecret = { secret = "example-runner-secrets"; key = "agent-secret"; };
+      credentials.agentSecret = {
+        secret = "example-runner-secrets";
+        key = "agent-secret";
+      };
     };
 
     # No state or cache happens to force its rollout strategy. Recreate therefore proves that the
@@ -188,7 +208,10 @@
       runner = "gha-scale-set";
       serves = "example-remote-forge";
       controller = "example-controller";
-      credentials.forgeToken = { secret = "example-pool-token"; key = "forge-token"; };
+      credentials.forgeToken = {
+        secret = "example-pool-token";
+        key = "forge-token";
+      };
       manifests = [
         ''
           apiVersion: v1

@@ -10,8 +10,14 @@
       enable = true;
       image = "alpine:3.22";
       resources = {
-        requests = { cpu = "1"; memory = "1Gi"; };
-        limits = { cpu = "2"; memory = "2Gi"; };
+        requests = {
+          cpu = "1";
+          memory = "1Gi";
+        };
+        limits = {
+          cpu = "2";
+          memory = "2Gi";
+        };
       };
     };
     events.enable = true;

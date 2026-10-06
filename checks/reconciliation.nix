@@ -1,18 +1,26 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-{ pkgs, lib ? pkgs.lib }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+}:
 let
-  evaluate = values: (import (pkgs.path + "/nixos/lib/eval-config.nix") {
-    system = pkgs.stdenv.hostPlatform.system;
-    modules = [
-      ../modules/reconciliation.nix
-      {
-        system.stateVersion = "25.11";
-        users.users.replicator = { isSystemUser = true; group = "replicator"; };
-        users.groups.replicator = { };
-        nixci.reconciliation = values;
-      }
-    ];
-  }).config;
+  evaluate =
+    values:
+    (import (pkgs.path + "/nixos/lib/eval-config.nix") {
+      system = pkgs.stdenv.hostPlatform.system;
+      modules = [
+        ../modules/reconciliation.nix
+        {
+          system.stateVersion = "25.11";
+          users.users.replicator = {
+            isSystemUser = true;
+            group = "replicator";
+          };
+          users.groups.replicator = { };
+          nixci.reconciliation = values;
+        }
+      ];
+    }).config;
   values = {
     enable = true;
     binary = "/opt/ccid/pinned/ccid";
@@ -31,8 +39,11 @@ let
   service = enabled.systemd.services.ccid-forge-reconcile;
   # NixOS assertion messages can refer to failure-only diagnostic attributes.
   # Keep successful assertions lazy instead of evaluating every message.
-  valid = config: lib.all (entry: entry.assertion
-    || !(lib.hasPrefix "nixci.reconciliation" entry.message)) config.assertions;
+  valid =
+    config:
+    lib.all (
+      entry: entry.assertion || !(lib.hasPrefix "nixci.reconciliation" entry.message)
+    ) config.assertions;
   refused = extra: !(valid (evaluate (values // extra)));
   results = [
     (!((evaluate { }).systemd.services ? ccid-forge-reconcile))
@@ -49,8 +60,19 @@ let
     (service.serviceConfig.TasksMax == 64)
     (service.serviceConfig.TemporaryFileSystem == [ "/tmp:rw,nosuid,nodev,size=1G,mode=1777" ])
     (refused { user = "undeclared-user"; })
-    (refused { credentials."https://forge.example/path" = { username = "robot"; passwordCommand = [ "/bin/credential" ]; }; })
-    (refused { gitAskpass = "/bin/askpass"; credentials."https://forge.example" = { username = "robot"; passwordCommand = [ "/bin/credential" ]; }; })
+    (refused {
+      credentials."https://forge.example/path" = {
+        username = "robot";
+        passwordCommand = [ "/bin/credential" ];
+      };
+    })
+    (refused {
+      gitAskpass = "/bin/askpass";
+      credentials."https://forge.example" = {
+        username = "robot";
+        passwordCommand = [ "/bin/credential" ];
+      };
+    })
   ];
 in
 assert lib.all (result: result) results;

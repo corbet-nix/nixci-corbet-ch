@@ -27,7 +27,12 @@
 # exists ahead of the first entry because the alternative is writing it under time pressure on the
 # day somebody assigns one -- and because a plane whose backends do not exist is a plane nobody can
 # evaluate the cost of using.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixci.clients;
 
@@ -36,9 +41,10 @@ let
   packaged = lib.filter (t: (t.nixpkgs or null) != null) cfg.selected;
   unpackaged = lib.filter (t: (t.nixpkgs or null) == null) cfg.selected;
 
-  evaluated = map
-    (t: { inherit t; try = builtins.tryEval (builtins.seq (resolve t) true); })
-    packaged;
+  evaluated = map (t: {
+    inherit t;
+    try = builtins.tryEval (builtins.seq (resolve t) true);
+  }) packaged;
 
   installable = map (r: r.t) (lib.filter (r: r.try.success) evaluated);
   stale = lib.filter (r: !r.try.success) evaluated;
@@ -50,11 +56,13 @@ in
     environment.systemPackages = lib.unique (map resolve installable);
 
     warnings =
-      map
-        (r: "nixci: nixpkgs attribute `${r.t.nixpkgs}` (catalogue entry `${r.t.name}`, pacman name `${r.t.arch}`) no longer resolves -- lib/clients.nix's mapping is stale, most likely a nixpkgs rename. The client was NOT installed.")
-        stale
-      ++ map
-        (t: "nixci: `${t.name}` has no nixpkgs derivation at all (pacman name `${t.arch}`), so it cannot be installed on NixOS from this catalogue and was skipped. This is recorded knowledge rather than a stale mapping -- see lib/clients.nix's own entry. The selection is published at `nixci.clients.unavailableOnNixos` for a consumer that wants to package it itself.")
-        unpackaged;
+      map (
+        r:
+        "nixci: nixpkgs attribute `${r.t.nixpkgs}` (catalogue entry `${r.t.name}`, pacman name `${r.t.arch}`) no longer resolves -- lib/clients.nix's mapping is stale, most likely a nixpkgs rename. The client was NOT installed."
+      ) stale
+      ++ map (
+        t:
+        "nixci: `${t.name}` has no nixpkgs derivation at all (pacman name `${t.arch}`), so it cannot be installed on NixOS from this catalogue and was skipped. This is recorded knowledge rather than a stale mapping -- see lib/clients.nix's own entry. The selection is published at `nixci.clients.unavailableOnNixos` for a consumer that wants to package it itself."
+      ) unpackaged;
   };
 }

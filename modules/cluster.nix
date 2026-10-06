@@ -114,7 +114,14 @@ let
   # Factory contexts arrive grouped by root. Preserve the old forge/server/cache/controller/runner/job
   # order anywhere it was observable in a report or diagnostic, and retain the old singular kind
   # names for CI-domain guards (the factory's own `kind` is the app/manifest/reference route).
-  rootOrder = [ "forges" "servers" "caches" "controllers" "runners" "jobs" ];
+  rootOrder = [
+    "forges"
+    "servers"
+    "caches"
+    "controllers"
+    "runners"
+    "jobs"
+  ];
   legacyKinds = {
     forges = "forge";
     servers = "server";
@@ -123,14 +130,12 @@ let
     runners = "runner";
     jobs = "job";
   };
-  orderedWorkloads = workloads:
-    lib.concatMap
-      (root:
-        map (x: x // { legacyKind = legacyKinds.${root}; })
-          (lib.filter (x: x.root == root) workloads))
-      rootOrder;
-  workloadsOfKind = kind: workloads:
-    lib.filter (x: x.legacyKind == kind) workloads;
+  orderedWorkloads =
+    workloads:
+    lib.concatMap (
+      root: map (x: x // { legacyKind = legacyKinds.${root}; }) (lib.filter (x: x.root == root) workloads)
+    ) rootOrder;
+  workloadsOfKind = kind: workloads: lib.filter (x: x.legacyKind == kind) workloads;
 
   ## ---------------------------------------------------------------------
   ## The planes
@@ -142,8 +147,8 @@ let
 
   # THE ONE PLACE A NAMESPACE COMES FROM. There is no per-workload option, and there will not be
   # one: the plane a workload belongs to decides where it lands, and the plane is the catalogue's.
-  namespaceOf = x:
-    if planeOf x == "control" then platform.controlNamespace else platform.executionNamespace;
+  namespaceOf =
+    x: if planeOf x == "control" then platform.controlNamespace else platform.executionNamespace;
 
   ## ---------------------------------------------------------------------
   ## Which of the three routes each workload takes
@@ -156,8 +161,7 @@ let
   # A chart-delivered workload with nothing to deliver renders no Application at all. That is the
   # correct shape when its chart is deployed by something else in the same cluster -- the
   # declaration still buys every interlock -- and it warns, so the absence is never silent.
-  directly = workloads:
-    lib.filter (x: deliveryOf x == "chart" && x.w.manifests != [ ]) workloads;
+  directly = workloads: lib.filter (x: deliveryOf x == "chart" && x.w.manifests != [ ]) workloads;
 
   notRendered = workloads: lib.filter (x: deliveryOf x == "reference") workloads;
 
@@ -169,9 +173,8 @@ let
   # helper that threw on it would take the evaluation down before the refusal could say so. The
   # repository half is never null for an image delivery -- ../checks/clients-eval.nix asserts that
   # over the whole catalogue -- so `toString` here is for the version half alone.
-  imageOf = x:
-    if x.w.image != null then x.w.image
-    else "${toString x.entry.image}:${toString x.w.version}";
+  imageOf =
+    x: if x.w.image != null then x.w.image else "${toString x.entry.image}:${toString x.w.version}";
 
   portsOf = x: lib.mapAttrs (_: number: { inherit number; }) x.entry.ports;
 
@@ -187,26 +190,23 @@ let
   knownState = x: lib.filterAttrs (k: _: x.entry.state ? ${k}) x.w.state;
   knownCaches = x: lib.filterAttrs (k: _: x.entry.caches ? ${k}) x.w.caches;
 
-  stateOf = x:
-    lib.mapAttrs
-      (key: backing: {
-        inherit (x.entry.state.${key}) mountPath readOnly;
-        inherit (backing) claim hostPath hostPathType;
-      })
-      (knownState x)
-    // lib.mapAttrs
-      (key: backing: {
-        inherit (x.entry.caches.${key}) mountPath;
-        readOnly = false;
-        inherit (backing) claim hostPath hostPathType;
-      })
-      (knownCaches x);
+  stateOf =
+    x:
+    lib.mapAttrs (key: backing: {
+      inherit (x.entry.state.${key}) mountPath readOnly;
+      inherit (backing) claim hostPath hostPathType;
+    }) (knownState x)
+    // lib.mapAttrs (key: backing: {
+      inherit (x.entry.caches.${key}) mountPath;
+      readOnly = false;
+      inherit (backing) claim hostPath hostPathType;
+    }) (knownCaches x);
 
   # The wiring that points a toolchain at a cache, emitted ONLY for the caches actually backed. A
   # variable naming a directory nothing mounted is worse than no variable: the toolchain writes into
   # the container's own filesystem and reports a hit rate that means nothing.
-  cacheEnvOf = x:
-    lib.foldl' (acc: key: acc // x.entry.caches.${key}.env) { } (lib.attrNames (knownCaches x));
+  cacheEnvOf =
+    x: lib.foldl' (acc: key: acc // x.entry.caches.${key}.env) { } (lib.attrNames (knownCaches x));
 
   ## ---------------------------------------------------------------------
   ## The forge coupling: four variables, and only one of them is a value
@@ -216,20 +216,26 @@ let
   # case, and the messages that ever get formatted are exactly the FAILING ones -- so a helper that
   # threw on the broken input would throw precisely when the refusal is trying to report it, taking
   # the evaluation down instead of naming the undeclared forge.
-  forgeKeyOf = w:
-    if (w ? forge) && w.forge != null && (cfg.forges ? ${w.forge})
-    then catalogue.forges.${cfg.forges.${w.forge}.forge}.key
-    else "UNDECLARED";
+  forgeKeyOf =
+    w:
+    if (w ? forge) && w.forge != null && (cfg.forges ? ${w.forge}) then
+      catalogue.forges.${cfg.forges.${w.forge}.forge}.key
+    else
+      "UNDECLARED";
 
-  withForge = w: template:
-    builtins.replaceStrings [ "{FORGE}" ] [ (lib.toUpper (forgeKeyOf w)) ] template;
+  withForge =
+    w: template: builtins.replaceStrings [ "{FORGE}" ] [ (lib.toUpper (forgeKeyOf w)) ] template;
 
-  forgeEnvOf = x:
-    lib.optionalAttrs (x.root == "servers")
-      ({ ${withForge x.w x.entry.forgeEnableEnv} = "true"; }
-        // lib.optionalAttrs (x.w.forgeUrl != null) {
+  forgeEnvOf =
+    x:
+    lib.optionalAttrs (x.root == "servers") (
+      {
+        ${withForge x.w x.entry.forgeEnableEnv} = "true";
+      }
+      // lib.optionalAttrs (x.w.forgeUrl != null) {
         ${withForge x.w x.entry.forgeUrlEnv} = x.w.forgeUrl;
-      });
+      }
+    );
 
   ## ---------------------------------------------------------------------
   ## The one thing that crosses the planes, and it crosses outbound
@@ -239,17 +245,15 @@ let
   # own name, from the control plane's namespace, from the cluster domain, and from the port the
   # server's catalogue entry says agents dial. Nothing about it is a value anybody supplies, which
   # is exactly why it cannot be pointed the wrong way.
-  serverAddressOf = x:
+  serverAddressOf =
+    x:
     let
       w = x.w;
       target = w.serves;
       serverEntry = catalogue.servers.${servers.${target}.server};
     in
     lib.optionalAttrs
-      (x.root == "runners"
-        && x.entry.serverAddressEnv != null
-        && target != null
-        && (servers ? ${target}))
+      (x.root == "runners" && x.entry.serverAddressEnv != null && target != null && (servers ? ${target}))
       {
         ${x.entry.serverAddressEnv} =
           "${target}.${platform.controlNamespace}.svc.${platform.clusterDomain}"
@@ -263,44 +267,56 @@ let
   # Only the roles the software reads from its ENVIRONMENT are rendered. A chart-delivered
   # workload's credential is consumed by NAME through its own values, so it is published rather
   # than injected -- see `nixci.chartCredentials`.
-  envRolesOf = x:
-    lib.filterAttrs
-      (role: _: (x.entry.credentials.${role} or null) != null
-        && x.entry.credentials.${role}.env != null)
-      x.w.credentials;
+  envRolesOf =
+    x:
+    lib.filterAttrs (
+      role: _: (x.entry.credentials.${role} or null) != null && x.entry.credentials.${role}.env != null
+    ) x.w.credentials;
 
-  secretsOf = x:
-    lib.mapAttrs
-      (role: d: {
-        secret = d.secret;
-        env.${withForge x.w x.entry.credentials.${role}.env} = d.key;
-      })
-      (envRolesOf x)
-    // lib.listToAttrs
-      (map (s: lib.nameValuePair s { secret = s; envFrom = true; }) x.w.envFromSecrets);
+  secretsOf =
+    x:
+    lib.mapAttrs (role: d: {
+      secret = d.secret;
+      env.${withForge x.w x.entry.credentials.${role}.env} = d.key;
+    }) (envRolesOf x)
+    // lib.listToAttrs (
+      map (
+        s:
+        lib.nameValuePair s {
+          secret = s;
+          envFrom = true;
+        }
+      ) x.w.envFromSecrets
+    );
 
   # Every Secret NAME a workload references, by either route. What the plane guard is written
   # against, and what makes the credential split countable rather than a claim.
-  secretNamesOf = x:
-    lib.unique (lib.mapAttrsToList (_: d: d.secret) x.w.credentials ++ x.w.envFromSecrets);
+  secretNamesOf =
+    x: lib.unique (lib.mapAttrsToList (_: d: d.secret) x.w.credentials ++ x.w.envFromSecrets);
 
-  secretNamesOfPlane = workloads: plane:
+  secretNamesOfPlane =
+    workloads: plane:
     lib.unique (lib.concatMap secretNamesOf (lib.filter (x: planeOf x == plane) workloads));
 
   ## ---------------------------------------------------------------------
   ## Probes and addressing
   ## ---------------------------------------------------------------------
 
-  probesOf = x:
+  probesOf =
+    x:
     lib.optionalAttrs (x.entry.readiness != null) {
-      readiness = { port = x.entry.primaryPort; } // x.entry.readiness;
+      readiness = {
+        port = x.entry.primaryPort;
+      }
+      // x.entry.readiness;
     };
 
   # Handed to the band model only when the consumer says it is part of the render: `origin` and
   # `slot` are ITS terms, and defining them into a render that does not declare them is an eval
   # error rather than a graceful no-op. An execution-plane workload has no slot option at all, so it
   # is stamped with the origin and no number -- which is what a workload with no Service should be.
-  addressingOf = x:
+  addressingOf =
+    x:
     lib.optionalAttrs (platform.origin != null) {
       origin = platform.origin;
       slot = x.w.slot or null;
@@ -310,8 +326,10 @@ let
   # catalogue `singleWriter`. CI keeps only its domain-specific volume, Secret and two-plane wiring.
   # In particular, this now projects `woodpecker-agent.singleWriter = true`; the old hand-written
   # translator accidentally omitted that catalogue fact and could roll a claim-backed agent.
-  extendApp = x:
-    x.app // {
+  extendApp =
+    x:
+    x.app
+    // {
       state = stateOf x;
       secrets = secretsOf x;
       env = x.entry.env // cacheEnvOf x // forgeEnvOf x // serverAddressOf x // x.w.env;
@@ -327,26 +345,29 @@ let
   showSlot = x: if slotOf x == null then "(none)" else toString (slotOf x);
 
   slotClaims = workloads: lib.filter (x: slotOf x != null) workloads;
-  claimantsOf = workloads: slot:
-    map (x: x.name) (lib.filter (x: slotOf x == slot) (slotClaims workloads));
-  duplicatedSlots = workloads:
-    lib.filter (slot: lib.length (claimantsOf workloads slot) > 1)
-      (lib.unique (map slotOf (slotClaims workloads)));
+  claimantsOf =
+    workloads: slot: map (x: x.name) (lib.filter (x: slotOf x == slot) (slotClaims workloads));
+  duplicatedSlots =
+    workloads:
+    lib.filter (slot: lib.length (claimantsOf workloads slot) > 1) (
+      lib.unique (map slotOf (slotClaims workloads))
+    );
 
-  creatorsOf = workloads: ns:
-    map (x: x.name)
-      (lib.filter (x: x.w.createNamespace && namespaceOf x == ns) workloads);
-  createdNamespaces = workloads:
-    lib.unique (map namespaceOf (lib.filter (x: x.w.createNamespace) workloads));
+  creatorsOf =
+    workloads: ns:
+    map (x: x.name) (lib.filter (x: x.w.createNamespace && namespaceOf x == ns) workloads);
+  createdNamespaces =
+    workloads: lib.unique (map namespaceOf (lib.filter (x: x.w.createNamespace) workloads));
 
   # THE PLANE GUARD's raw material: which workloads on each plane name a given Secret.
-  namersOf = workloads: plane: secret:
-    map (x: x.name)
-      (lib.filter (x: planeOf x == plane && lib.elem secret (secretNamesOf x)) workloads);
-  crossPlaneSecrets = workloads:
-    lib.filter
-      (s: namersOf workloads "control" s != [ ] && namersOf workloads "execution" s != [ ])
-      (lib.unique (lib.concatMap secretNamesOf workloads));
+  namersOf =
+    workloads: plane: secret:
+    map (x: x.name) (lib.filter (x: planeOf x == plane && lib.elem secret (secretNamesOf x)) workloads);
+  crossPlaneSecrets =
+    workloads:
+    lib.filter (s: namersOf workloads "control" s != [ ] && namersOf workloads "execution" s != [ ]) (
+      lib.unique (lib.concatMap secretNamesOf workloads)
+    );
 
   ## ---------------------------------------------------------------------
   ## Assertions
@@ -367,7 +388,8 @@ let
 
   # What a `reference` declaration set that a reference may not have. Computed as a list so the
   # refusal can name the fields instead of saying that something, somewhere, is wrong.
-  referenceViolations = w:
+  referenceViolations =
+    w:
     lib.optional (w.manifests != [ ]) "manifests"
     ++ lib.optional (w.state != { }) "state"
     ++ lib.optional (w.caches != { }) "caches"
@@ -380,9 +402,13 @@ let
     ++ lib.optional w.createNamespace "createNamespace"
     ++ lib.optional ((w.slot or null) != null) "slot";
 
-  deliveryAssertions = allWorkloads: lib.concatMap
-    (x:
-      let inherit (x) name w entry; in
+  deliveryAssertions =
+    allWorkloads:
+    lib.concatMap (
+      x:
+      let
+        inherit (x) name w entry;
+      in
       [
         {
           assertion = deliveryOf x != "image" || w.version != null || w.image != null;
@@ -419,18 +445,24 @@ let
           assertion = deliveryOf x != "reference" || referenceViolations w == [ ];
           message =
             "nixci: `${name}` names a forge this platform does not run, so it renders no object of any kind "
-            + "-- and it sets " + listNames (referenceViolations w) + ". Every one of those is a claim about "
+            + "-- and it sets "
+            + listNames (referenceViolations w)
+            + ". Every one of those is a claim about "
             + "a machine somebody else operates. What the declaration is FOR is the interlocks: a runner may "
             + "name it, a server may authenticate against it, and the platform's report says the dependency "
             + "is there. The credential a runner registers with belongs to the RUNNER, in the execution "
             + "plane, and the OAuth client a server uses belongs to the SERVER, in the control plane.";
         }
-      ])
-    allWorkloads;
+      ]
+    ) allWorkloads;
 
-  storageAssertions = allWorkloads: lib.concatMap
-    (x:
-      let inherit (x) name w entry; in
+  storageAssertions =
+    allWorkloads:
+    lib.concatMap (
+      x:
+      let
+        inherit (x) name w entry;
+      in
       [
         {
           assertion = lib.attrNames w.state == lib.attrNames entry.state;
@@ -438,10 +470,12 @@ let
             "nixci: `${name}` must back every directory this software cannot lose, and backs "
             + (if w.state == { } then "none" else listNames (lib.attrNames w.state))
             + ". It writes: "
-            + (if entry.state == { } then "nothing"
-            else
-              lib.concatStringsSep ", "
-                (lib.mapAttrsToList (k: s: "`${k}` at ${s.mountPath}") entry.state))
+            + (
+              if entry.state == { } then
+                "nothing"
+              else
+                lib.concatStringsSep ", " (lib.mapAttrsToList (k: s: "`${k}` at ${s.mountPath}") entry.state)
+            )
             + ". An unbacked one is not an error at runtime -- the workload starts, uses the container's "
             + "own filesystem, and loses it at the next restart. For a forge that means every session and "
             + "every token it ever issued; for a CI server it means every build record and every stored "
@@ -450,38 +484,49 @@ let
         {
           assertion = lib.all (k: entry.caches ? ${k}) (lib.attrNames w.caches);
           message =
-            "nixci: `${name}` backs " + listNames (lib.attrNames w.caches) + " under `caches`, and this "
+            "nixci: `${name}` backs "
+            + listNames (lib.attrNames w.caches)
+            + " under `caches`, and this "
             + "software has "
-            + (if entry.caches == { } then "no reconstructible caches at all"
-            else "these: " + listNames (lib.attrNames entry.caches))
+            + (
+              if entry.caches == { } then
+                "no reconstructible caches at all"
+              else
+                "these: " + listNames (lib.attrNames entry.caches)
+            )
             + ". A cache key that is not the catalogue's mounts a volume nothing reads and wires no "
             + "environment, which looks like a warm build and is a cold one.";
         }
         {
-          assertion = lib.all
-            (backing: (backing.claim == null) != (backing.hostPath == null))
-            (lib.attrValues w.state ++ lib.attrValues w.caches);
+          assertion = lib.all (backing: (backing.claim == null) != (backing.hostPath == null)) (
+            lib.attrValues w.state ++ lib.attrValues w.caches
+          );
           message =
             "nixci: `${name}` backs a directory with neither or both of `claim` and `hostPath`. Storage "
             + "needs exactly one backing: an existing claim by name, or a path on the node.";
         }
-      ])
-    allWorkloads;
+      ]
+    ) allWorkloads;
 
-  credentialAssertions = allWorkloads: lib.concatMap
-    (x:
+  credentialAssertions =
+    allWorkloads:
+    lib.concatMap (
+      x:
       let
         inherit (x) name w entry;
         known = lib.attrNames entry.credentials;
         unknown = lib.filter (r: !(entry.credentials ? ${r})) (lib.attrNames w.credentials);
-        missing = lib.attrNames
-          (lib.filterAttrs (r: c: c.required && !(w.credentials ? ${r})) entry.credentials);
+        missing = lib.attrNames (
+          lib.filterAttrs (r: c: c.required && !(w.credentials ? ${r})) entry.credentials
+        );
       in
       [
         {
           assertion = unknown == [ ];
           message =
-            "nixci: `${name}` names credential role(s) " + listNames unknown + " that this software does "
+            "nixci: `${name}` names credential role(s) "
+            + listNames unknown
+            + " that this software does "
             + "not read. It reads "
             + (if known == [ ] then "none at all" else listNames known)
             + ". A role nothing reads renders a reference into a variable no process looks at, which is "
@@ -490,16 +535,22 @@ let
         {
           assertion = missing == [ ];
           message =
-            "nixci: `${name}` is missing required credential role(s) " + listNames missing + ". Name the "
+            "nixci: `${name}` is missing required credential role(s) "
+            + listNames missing
+            + ". Name the "
             + "existing Secret and the key inside it -- never the value; everything this module renders is "
             + "committed to git.";
         }
-      ])
-    allWorkloads;
+      ]
+    ) allWorkloads;
 
-  serverAssertions = allWorkloads: lib.concatMap
-    (x:
-      let inherit (x) name w entry; in
+  serverAssertions =
+    allWorkloads:
+    lib.concatMap (
+      x:
+      let
+        inherit (x) name w entry;
+      in
       [
         {
           assertion = cfg.forges ? ${w.forge};
@@ -513,7 +564,9 @@ let
           assertion = !(cfg.forges ? ${w.forge}) || lib.elem (forgeKeyOf w) entry.forges;
           message =
             "nixci: CI server `${name}` authenticates against forge `${toString w.forge}` (kind "
-            + "`${forgeKeyOf w}`), and this server speaks to " + listNames entry.forges + ". The forge "
+            + "`${forgeKeyOf w}`), and this server speaks to "
+            + listNames entry.forges
+            + ". The forge "
             + "coupling is four variables named for the forge kind, so an unsupported one does not "
             + "degrade -- it renders variables the server never reads.";
         }
@@ -528,12 +581,16 @@ let
             + "address a browser is redirected to for the OAuth handshake, so it is the forge's public one "
             + "rather than its in-cluster name.";
         }
-      ])
-    (workloadsOfKind "server" allWorkloads);
+      ]
+    ) (workloadsOfKind "server" allWorkloads);
 
-  runnerAssertions = allWorkloads: lib.concatMap
-    (x:
-      let inherit (x) name w entry; in
+  runnerAssertions =
+    allWorkloads:
+    lib.concatMap (
+      x:
+      let
+        inherit (x) name w entry;
+      in
       [
         {
           assertion = entry.dials != "server" || (servers ? ${toString w.serves});
@@ -587,55 +644,56 @@ let
             + "its control plane itself. Nothing would bind the two, and the name would only make a reader "
             + "believe something reconciles this pool.";
         }
-      ])
-    (workloadsOfKind "runner" allWorkloads);
+      ]
+    ) (workloadsOfKind "runner" allWorkloads);
 
-  jobAssertions = allWorkloads: map
-    (x: {
+  jobAssertions =
+    allWorkloads:
+    map (x: {
       assertion = x.w.manifests != [ ];
       message =
         "nixci: scheduled job `${x.name}` delivers nothing -- `manifests` is empty. A schedule is not a "
         + "running process, so the app grammar has no term for it and its object is taken as a value, "
         + "exactly like a chart's. With none, the declaration renders an Application with nothing in it "
         + "and nothing ever fires.";
-    })
-    (workloadsOfKind "job" allWorkloads);
+    }) (workloadsOfKind "job" allWorkloads);
 
   # THE ORDERING GUARD. One pair at a time, so the refusal names both workloads and both numbers
   # rather than reporting that something, somewhere, is out of order.
-  orderingAssertions = allWorkloads: lib.concatMap
-    (server: map
-      (forge: {
-        assertion =
-          slotOf forge == null || slotOf server == null || slotOf forge < slotOf server;
-        message =
-          "nixci: CI server `${server.name}` holds slot ${showSlot server} and the forge it authenticates "
-          + "through, `${forge.name}`, holds ${showSlot forge}. A forge takes the position BELOW the server "
-          + "that logs in through it: they are one subsystem, and the ordering is read by people, for whom "
-          + "a subsystem reads correctly only when the thing that is depended upon comes first. Nothing here "
-          + "will move either number for you -- a slot is a live identity in every space a fleet maps it "
-          + "into. Move them deliberately.";
-      })
-      (lib.filter
-        (f: f.name == server.w.forge && f.entry.hosted)
-        (workloadsOfKind "forge" allWorkloads)))
-    (workloadsOfKind "server" allWorkloads);
+  orderingAssertions =
+    allWorkloads:
+    lib.concatMap (
+      server:
+      map
+        (forge: {
+          assertion = slotOf forge == null || slotOf server == null || slotOf forge < slotOf server;
+          message =
+            "nixci: CI server `${server.name}` holds slot ${showSlot server} and the forge it authenticates "
+            + "through, `${forge.name}`, holds ${showSlot forge}. A forge takes the position BELOW the server "
+            + "that logs in through it: they are one subsystem, and the ordering is read by people, for whom "
+            + "a subsystem reads correctly only when the thing that is depended upon comes first. Nothing here "
+            + "will move either number for you -- a slot is a live identity in every space a fleet maps it "
+            + "into. Move them deliberately.";
+        })
+        (lib.filter (f: f.name == server.w.forge && f.entry.hosted) (workloadsOfKind "forge" allWorkloads))
+    ) (workloadsOfKind "server" allWorkloads);
 
-  planeAssertions = allWorkloads:
+  planeAssertions =
+    allWorkloads:
     # THE LOAD-BEARING INVARIANT OF THIS REPOSITORY.
-    map
-      (secret: {
-        assertion = false;
-        message =
-          "nixci: Secret `${secret}` is named by workloads on BOTH planes -- "
-          + listNames (namersOf allWorkloads "control" secret) + " in the control plane and "
-          + listNames (namersOf allWorkloads "execution" secret) + " in the execution plane. The execution plane runs "
-          + "code somebody pushed, and the whole reason it is a separate plane is that it receives a "
-          + "NARROWER credential than the control plane holds: a server and the runner it hands work to "
-          + "share one secret VALUE and must never share one Secret object. Unseal a second Secret, in the "
-          + "execution namespace, carrying only what the runner needs.";
-      })
-      (crossPlaneSecrets allWorkloads)
+    map (secret: {
+      assertion = false;
+      message =
+        "nixci: Secret `${secret}` is named by workloads on BOTH planes -- "
+        + listNames (namersOf allWorkloads "control" secret)
+        + " in the control plane and "
+        + listNames (namersOf allWorkloads "execution" secret)
+        + " in the execution plane. The execution plane runs "
+        + "code somebody pushed, and the whole reason it is a separate plane is that it receives a "
+        + "NARROWER credential than the control plane holds: a server and the runner it hands work to "
+        + "share one secret VALUE and must never share one Secret object. Unseal a second Secret, in the "
+        + "execution namespace, carrying only what the runner needs.";
+    }) (crossPlaneSecrets allWorkloads)
     ++ lib.optional (onControl allWorkloads != [ ] && onExecution allWorkloads != [ ]) {
       assertion = platform.controlNamespace != platform.executionNamespace;
       message =
@@ -646,85 +704,74 @@ let
         + "execution plane its own namespace.";
     };
 
-  tierAssertions = allWorkloads:
-    map
-      (slot: {
-        assertion = false;
-        message =
-          "nixci: slot ${toString slot} is claimed by more than one workload: "
-          + listNames (claimantsOf allWorkloads slot)
-          + ". A slot is one identity in every address space the fleet maps it into, so two claimants is a "
-          + "collision in all of them at once.";
-      })
-      (duplicatedSlots allWorkloads)
-    ++ map
-      (ns: {
-        assertion = lib.length (creatorsOf allWorkloads ns) == 1;
-        message =
-          "nixci: namespace `${ns}` is created by more than one workload: "
-          + listNames (creatorsOf allWorkloads ns)
-          + ". Two Applications owning one Namespace fight over it. Let exactly one anchor it, or anchor it "
-          + "in the tenancy layer and set `createNamespace = false` on all of them.";
-      })
-      (createdNamespaces allWorkloads)
-    ++ map
-      (x: {
-        # Lesson paid for elsewhere and encoded here: a Namespace created by an Application that this
-        # module renders one level below the grammar carries none of the grammar's protection against
-        # being read as no-longer-desired -- and a CI namespace holds the forge's repositories.
-        assertion = !x.w.createNamespace;
-        message =
-          "nixci: workload `${x.name}` is rendered below the app grammar (it delivers whole objects rather "
-          + "than a container), and `createNamespace` here would produce a Namespace with no protection "
-          + "against being pruned -- which for a namespace holding a forge takes the repositories with it. "
-          + "Let a grammar-rendered workload anchor the namespace, or anchor it in the tenancy layer.";
-      })
-      (lib.filter (x: deliveryOf x == "chart") allWorkloads);
+  tierAssertions =
+    allWorkloads:
+    map (slot: {
+      assertion = false;
+      message =
+        "nixci: slot ${toString slot} is claimed by more than one workload: "
+        + listNames (claimantsOf allWorkloads slot)
+        + ". A slot is one identity in every address space the fleet maps it into, so two claimants is a "
+        + "collision in all of them at once.";
+    }) (duplicatedSlots allWorkloads)
+    ++ map (ns: {
+      assertion = lib.length (creatorsOf allWorkloads ns) == 1;
+      message =
+        "nixci: namespace `${ns}` is created by more than one workload: "
+        + listNames (creatorsOf allWorkloads ns)
+        + ". Two Applications owning one Namespace fight over it. Let exactly one anchor it, or anchor it "
+        + "in the tenancy layer and set `createNamespace = false` on all of them.";
+    }) (createdNamespaces allWorkloads)
+    ++ map (x: {
+      # Lesson paid for elsewhere and encoded here: a Namespace created by an Application that this
+      # module renders one level below the grammar carries none of the grammar's protection against
+      # being read as no-longer-desired -- and a CI namespace holds the forge's repositories.
+      assertion = !x.w.createNamespace;
+      message =
+        "nixci: workload `${x.name}` is rendered below the app grammar (it delivers whole objects rather "
+        + "than a container), and `createNamespace` here would produce a Namespace with no protection "
+        + "against being pruned -- which for a namespace holding a forge takes the repositories with it. "
+        + "Let a grammar-rendered workload anchor the namespace, or anchor it in the tenancy layer.";
+    }) (lib.filter (x: deliveryOf x == "chart") allWorkloads);
 
   ## ---------------------------------------------------------------------
   ## Warnings
   ## ---------------------------------------------------------------------
 
-  warnings = allWorkloads:
-    map
-      (x: {
-        when = x.w.manifests == [ ];
-        message =
-          "nixci: `${x.name}` is delivered as a chart and delivers nothing here -- `manifests` is empty, so "
-          + "no object is rendered for it. That is correct when its chart is deployed by something else in "
-          + "the same cluster, and the declaration still buys the interlocks (a runner pool now knows its "
-          + "controller is present, and the credential split is still checked). If it was meant to be "
-          + "delivered from here, it is not.";
-      })
-      (lib.filter (x: deliveryOf x == "chart" && x.legacyKind != "job") allWorkloads)
-    ++ map
-      (x: {
-        when = exposureOf x != "internal";
-        message =
-          "nixci: workload `${x.name}` declares exposure `${exposureOf x}`, which is a term of "
-          + "the app grammar -- and this workload is rendered below the grammar, so the class reaches no "
-          + "object. Whatever fronts it is selecting on something else.";
-      })
-      (lib.filter (x: deliveryOf x == "chart") allWorkloads)
-    ++ map
-      (x: {
-        when = slotOf x != null && platform.origin == null;
-        message =
-          "nixci: workload `${x.name}` claims slot ${showSlot x}, and `nixci.platform.origin` is unset -- so "
-          + "the number is checked for collisions inside this platform, and by nothing for which RANGE it "
-          + "may come from. Set the origin when the band model is part of the same render.";
-      })
-      allWorkloads
-    ++ map
-      (x: {
-        when = x.entry.caches != { } && x.w.caches == { };
-        message =
-          "nixci: runner `${x.name}` backs none of its reconstructible caches ("
-          + listNames (lib.attrNames x.entry.caches) + "), so every build starts cold: an empty package "
-          + "store, an empty registry, nothing compiled. That is a correct configuration and an expensive "
-          + "one, and it is the single difference between this runner shape and a pod-per-step one.";
-      })
-      (workloadsOfKind "runner" allWorkloads);
+  warnings =
+    allWorkloads:
+    map (x: {
+      when = x.w.manifests == [ ];
+      message =
+        "nixci: `${x.name}` is delivered as a chart and delivers nothing here -- `manifests` is empty, so "
+        + "no object is rendered for it. That is correct when its chart is deployed by something else in "
+        + "the same cluster, and the declaration still buys the interlocks (a runner pool now knows its "
+        + "controller is present, and the credential split is still checked). If it was meant to be "
+        + "delivered from here, it is not.";
+    }) (lib.filter (x: deliveryOf x == "chart" && x.legacyKind != "job") allWorkloads)
+    ++ map (x: {
+      when = exposureOf x != "internal";
+      message =
+        "nixci: workload `${x.name}` declares exposure `${exposureOf x}`, which is a term of "
+        + "the app grammar -- and this workload is rendered below the grammar, so the class reaches no "
+        + "object. Whatever fronts it is selecting on something else.";
+    }) (lib.filter (x: deliveryOf x == "chart") allWorkloads)
+    ++ map (x: {
+      when = slotOf x != null && platform.origin == null;
+      message =
+        "nixci: workload `${x.name}` claims slot ${showSlot x}, and `nixci.platform.origin` is unset -- so "
+        + "the number is checked for collisions inside this platform, and by nothing for which RANGE it "
+        + "may come from. Set the origin when the band model is part of the same render.";
+    }) allWorkloads
+    ++ map (x: {
+      when = x.entry.caches != { } && x.w.caches == { };
+      message =
+        "nixci: runner `${x.name}` backs none of its reconstructible caches ("
+        + listNames (lib.attrNames x.entry.caches)
+        + "), so every build starts cold: an empty package "
+        + "store, an empty registry, nothing compiled. That is a correct configuration and an expensive "
+        + "one, and it is the single difference between this runner shape and a pod-per-step one.";
+    }) (workloadsOfKind "runner" allWorkloads);
 
   ## ---------------------------------------------------------------------
   ## Option shapes
@@ -757,7 +804,10 @@ let
       };
 
       hostPathType = lib.mkOption {
-        type = lib.types.enum [ "Directory" "DirectoryOrCreate" ];
+        type = lib.types.enum [
+          "Directory"
+          "DirectoryOrCreate"
+        ];
         default = "Directory";
         description = ''
           Whether a missing node path is an error or is created empty. `Directory` (the default)
@@ -940,7 +990,11 @@ let
   # comment. See this file's header, and studies/the-execution-plane-renders-no-service.md.
   reachableOptions = {
     exposure = lib.mkOption {
-      type = lib.types.enum [ "internal" "nb" "public" ];
+      type = lib.types.enum [
+        "internal"
+        "nb"
+        "public"
+      ];
       default = "internal";
       description = ''
         WHO can reach this workload, as a class and never an address. `internal` is the default. A
@@ -998,7 +1052,10 @@ let
 
   # Execution-plane declarations structurally have neither term. Keeping them disabled makes
   # writing either one an unknown-option error, as it was before the migration.
-  runnerDisabledOptions = legacyDisabledOptions ++ [ "exposure" "slot" ];
+  runnerDisabledOptions = legacyDisabledOptions ++ [
+    "exposure"
+    "slot"
+  ];
 
   serverOptions = {
     forge = lib.mkOption {
@@ -1037,13 +1094,19 @@ let
     description = "When this platform job fires, in the notation used by its delivered object.";
   };
 
-  routeOf = { entry, ... }:
-    if entry.delivery == "image" then "app"
-    else if entry.delivery == "chart" then "manifest"
-    else "reference";
+  routeOf =
+    { entry, ... }:
+    if entry.delivery == "image" then
+      "app"
+    else if entry.delivery == "chart" then
+      "manifest"
+    else
+      "reference";
 
-  legacyAssertions = workloads:
-    let all = orderedWorkloads workloads;
+  legacyAssertions =
+    workloads:
+    let
+      all = orderedWorkloads workloads;
     in
     deliveryAssertions all
     ++ storageAssertions all
@@ -1057,22 +1120,18 @@ let
 
   legacyWarnings = workloads: warnings (orderedWorkloads workloads);
 
-  reportsOf = workloads:
+  reportsOf =
+    workloads:
     let
       all = orderedWorkloads workloads;
       control = onControl all;
       execution = onExecution all;
       claims = slotClaims all;
-      chartsIn = lib.filter
-        (x: deliveryOf x == "chart" && x.entry.chart != null)
-        all;
+      chartsIn = lib.filter (x: deliveryOf x == "chart" && x.entry.chart != null) all;
       chartWorkloads = lib.filter (x: deliveryOf x == "chart") all;
-      controlledRunners = lib.filter
-        (x:
-          x.legacyKind == "runner"
-          && x.w.controller != null
-          && (controllers ? ${x.w.controller}))
-        all;
+      controlledRunners = lib.filter (
+        x: x.legacyKind == "runner" && x.w.controller != null && (controllers ? ${x.w.controller})
+      ) all;
       reportJobs = workloadsOfKind "job" all;
     in
     {
@@ -1082,33 +1141,37 @@ let
         controlSecrets = secretNamesOfPlane all "control";
         executionSecrets = secretNamesOfPlane all "execution";
 
-        crossPlaneBindings = lib.listToAttrs (map
-          (x: lib.nameValuePair x.name {
-            controller = x.w.controller;
-            namespace = platform.controlNamespace;
-            serviceAccount = builtins.replaceStrings [ "{RELEASE}" ] [ x.w.controller ]
-              catalogue.controllers.${controllers.${x.w.controller}.controller}.serviceAccount;
-          })
-          controlledRunners);
+        crossPlaneBindings = lib.listToAttrs (
+          map (
+            x:
+            lib.nameValuePair x.name {
+              controller = x.w.controller;
+              namespace = platform.controlNamespace;
+              serviceAccount =
+                builtins.replaceStrings [ "{RELEASE}" ] [ x.w.controller ]
+                  catalogue.controllers.${controllers.${x.w.controller}.controller}.serviceAccount;
+            }
+          ) controlledRunners
+        );
 
-        charts = lib.listToAttrs
-          (map (x: lib.nameValuePair x.name x.entry.chart) chartsIn);
+        charts = lib.listToAttrs (map (x: lib.nameValuePair x.name x.entry.chart) chartsIn);
 
-        chartCredentials = lib.listToAttrs (map
-          (x: lib.nameValuePair x.name
-            (lib.mapAttrs (_: d: d.secret)
-              (lib.filterAttrs
-                (role: _:
-                  (x.entry.credentials.${role} or null) != null
-                  && x.entry.credentials.${role}.env == null)
-                x.w.credentials)))
-          chartWorkloads);
+        chartCredentials = lib.listToAttrs (
+          map (
+            x:
+            lib.nameValuePair x.name (
+              lib.mapAttrs (_: d: d.secret) (
+                lib.filterAttrs (
+                  role: _: (x.entry.credentials.${role} or null) != null && x.entry.credentials.${role}.env == null
+                ) x.w.credentials
+              )
+            )
+          ) chartWorkloads
+        );
 
-        schedules = lib.listToAttrs
-          (map (x: lib.nameValuePair x.name x.w.schedule) reportJobs);
+        schedules = lib.listToAttrs (map (x: lib.nameValuePair x.name x.w.schedule) reportJobs);
 
-        slots = lib.listToAttrs
-          (map (x: lib.nameValuePair x.name (slotOf x)) claims);
+        slots = lib.listToAttrs (map (x: lib.nameValuePair x.name (slotOf x)) claims);
       };
     };
 

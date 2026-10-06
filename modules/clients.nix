@@ -29,15 +29,20 @@ let
   cfg = config.nixci.clients;
   cat = import ../lib/clients.nix { };
 
-  mkGroup = what: table: lib.mkOption {
-    type = lib.types.listOf (lib.types.enum (lib.attrNames table));
-    default = [ ];
-    description =
-      "Which ${what}. "
-      + (if table == { }
-      then "NOTHING IS CATALOGUED IN THIS GROUP -- it is declared and empty on purpose (see lib/clients.nix), so any selection here is refused."
-      else "Available: ${lib.concatStringsSep ", " (lib.attrNames table)}.");
-  };
+  mkGroup =
+    what: table:
+    lib.mkOption {
+      type = lib.types.listOf (lib.types.enum (lib.attrNames table));
+      default = [ ];
+      description =
+        "Which ${what}. "
+        + (
+          if table == { } then
+            "NOTHING IS CATALOGUED IN THIS GROUP -- it is declared and empty on purpose (see lib/clients.nix), so any selection here is refused."
+          else
+            "Available: ${lib.concatStringsSep ", " (lib.attrNames table)}."
+        );
+    };
 
   # Each resolved entry carries its own catalogue KEY back out as `name` -- without it, everything
   # downstream that needs to say WHICH selection a resolved attrset came from would have to
@@ -59,17 +64,11 @@ let
 in
 {
   options.nixci.clients = {
-    forge = mkGroup
-      "forge clients -- they drive the thing that holds the code: repositories, issues, releases"
-      cat.forge;
+    forge = mkGroup "forge clients -- they drive the thing that holds the code: repositories, issues, releases" cat.forge;
 
-    ci = mkGroup
-      "CI server clients -- they drive the thing that decides what runs, over its own API"
-      cat.ci;
+    ci = mkGroup "CI server clients -- they drive the thing that decides what runs, over its own API" cat.ci;
 
-    cache = mkGroup
-      "artifact cache clients -- they push to or pull from the store, and speak to neither of the above"
-      cat.cache;
+    cache = mkGroup "artifact cache clients -- they push to or pull from the store, and speak to neither of the above" cat.cache;
 
     # ── Computed, read-only ─────────────────────────────────────────────────────────────────────
     selected = lib.mkOption {
@@ -146,8 +145,9 @@ in
     nixci.clients.archPackages = lib.unique (map (t: t.arch) (lib.filter (t: !(fromAur t)) selected));
     nixci.clients.aurPackages = lib.unique (map (t: t.arch) (lib.filter fromAur selected));
     nixci.clients.nixosPackages = lib.unique (map (t: t.nixpkgs) (lib.filter hasNixpkgs selected));
-    nixci.clients.unavailableOnNixos =
-      lib.unique (map (t: t.name) (lib.filter (t: !(hasNixpkgs t)) selected));
+    nixci.clients.unavailableOnNixos = lib.unique (
+      map (t: t.name) (lib.filter (t: !(hasNixpkgs t)) selected)
+    );
     nixci.clients.binaries = lib.listToAttrs (map (t: lib.nameValuePair t.name t.binary) selected);
   };
 }

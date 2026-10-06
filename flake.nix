@@ -30,10 +30,19 @@
     };
   };
 
-  outputs = { self, nixpkgs, nixidy, nixk3s }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      nixidy,
+      nixk3s,
+    }:
     let
       lib = nixpkgs.lib;
-      forAllSystems = lib.genAttrs [ "x86_64-linux" "aarch64-linux" ];
+      forAllSystems = lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
       pkgsFor = system: nixpkgs.legacyPackages.${system};
       clusterModule = import ./modules/cluster.nix {
         catalogue = self.lib.systems;
@@ -73,7 +82,8 @@
 
       # `nix flake check` evaluates none of the module outputs on its own, so a green check on this
       # repository without these three files would cover nothing but flake syntax.
-      checks = forAllSystems (system:
+      checks = forAllSystems (
+        system:
         let
           pkgs = pkgsFor system;
 
@@ -109,10 +119,14 @@
 
           # 1b. The Argo module, rendered through the real renderer from examples/argo: the chart
           # fetches (content-hash pinned) and the whole manifest tree must build.
-          argo-render = (nixidy.lib.mkEnv {
-            inherit pkgs;
-            modules = [ self.nixidyModules.argo ./examples/argo/values.nix ];
-          }).environmentPackage;
+          argo-render =
+            (nixidy.lib.mkEnv {
+              inherit pkgs;
+              modules = [
+                self.nixidyModules.argo
+                ./examples/argo/values.nix
+              ];
+            }).environmentPackage;
 
           # 2. The cluster module's own resolution and every guard it makes, in BOTH directions: an
           # empty platform renders nothing at all, a declared one resolves, and each refusal gets a
@@ -130,8 +144,9 @@
           # cache whose store is writable, or a forge whose config directory is not mounted -- none
           # of that is an eval error and all of it is either an outage or a breach.
           cluster-render = import ./checks/cluster-render.nix { inherit pkgs lib env; };
-        });
+        }
+      );
 
-      formatter = forAllSystems (system: (pkgsFor system).nixpkgs-fmt);
+      formatter = forAllSystems (system: (pkgsFor system).nixfmt-rfc-style);
     };
 }

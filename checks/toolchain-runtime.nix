@@ -1,26 +1,43 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-{ pkgs, nixidy, argoModule }:
+{
+  pkgs,
+  nixidy,
+  argoModule,
+}:
 let
   inherit (pkgs) lib;
-  evaluate = values: (lib.evalModules {
-    modules = [ ../modules/toolchain-runtime.nix { nixci.toolchainRuntime = values; } ];
-  }).config.nixci.toolchainRuntime.environment;
+  evaluate =
+    values:
+    (lib.evalModules {
+      modules = [
+        ../modules/toolchain-runtime.nix
+        { nixci.toolchainRuntime = values; }
+      ];
+    }).config.nixci.toolchainRuntime.environment;
   values = {
     enable = true;
     loader = "/example/profile/lib/ld.so";
-    libraryPath = [ "/example/profile/lib" "/example/extra/lib" ];
+    libraryPath = [
+      "/example/profile/lib"
+      "/example/extra/lib"
+    ];
   };
   expected = {
     NIX_LD = values.loader;
     NIX_LD_LIBRARY_PATH = "/example/profile/lib:/example/extra/lib";
   };
-  rejects = overrides: !(builtins.tryEval (builtins.deepSeq (evaluate (values // overrides)) true)).success;
+  rejects =
+    overrides: !(builtins.tryEval (builtins.deepSeq (evaluate (values // overrides)) true)).success;
   env = nixidy.lib.mkEnv {
     inherit pkgs;
-    modules = [ argoModule ../examples/argo/values.nix {
-      nixci.toolchainRuntime = values;
-      nixci.argo.workflows.jobRunner.environment.EXAMPLE = "preserved";
-    } ];
+    modules = [
+      argoModule
+      ../examples/argo/values.nix
+      {
+        nixci.toolchainRuntime = values;
+        nixci.argo.workflows.jobRunner.environment.EXAMPLE = "preserved";
+      }
+    ];
   };
 in
 assert evaluate { } == { };
