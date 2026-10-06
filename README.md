@@ -95,6 +95,27 @@ an existing tool environment, source/cache mounts and explicit resource limits;
 the template verifies the pinned binary and runs `ccid execute-job` against the
 same staged request used by Crow. See [the runner options](modules/argo-jobs.nix).
 
+For glibc toolchains downloaded by proto into a minimal Linux container, enable
+`nixci.toolchainRuntime` and supply `loader` (the real glibc loader) and
+`libraryPath` (a nonempty list of directories containing the GCC and C++ runtimes).
+The Argo job template inherits the resulting `NIX_LD` and `NIX_LD_LIBRARY_PATH`.
+Other agents consume `nixci.toolchainRuntime.environment` through the standalone
+`nixidyModules.toolchainRuntime` module. The deployment must mount the host Nix
+store, profiles and nix-ld ELF interpreter read-only at the referenced paths.
+Use a live profile path when the worker should follow host runtime upgrades.
+No global `LD_LIBRARY_PATH` is set, so Nix and musl executables retain their own
+library resolution.
+
+The `toolchain-runtime` check verifies disabled/default behavior, rejects invalid
+paths and checks the actual Argo manifest. The manual `toolchain-smoke` job runs
+on Crow or Argo with explicit `SMOKE_REPOSITORY`, `SMOKE_REVISION` (an exact Rust
+fixture commit) and `SMOKE_STATE` (dedicated persistent worker storage). It
+installs Node LTS and stable Rust through proto, records their versions, verifies
+the downloaded binary paths and executes/repeats a Cargo compile with `ccid cached`.
+It uses proto and moon from this flake's locked nixpkgs, preserves the fixture's
+Cargo.lock and adds only a separate CI fixture manifest. Installation requires
+network access; this job is opt-in and does not run on ordinary pushes.
+
 ## The control/execution axis
 
 The defining structure. One question decides everything: **does repo code run here?**

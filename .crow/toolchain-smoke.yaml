@@ -4,6 +4,7 @@ when:
   - event: manual
 skip_clone: true
 variables:
+  CCID_JOB_REQUEST: {default: ""}
   SOURCE_ARCHIVE: {default: ""}
   SOURCE_SHA256: {default: ""}
   CI_TOOL_ARCHIVE: {default: ""}
@@ -42,4 +43,11 @@ steps:
         test "$("$CI_TOOL_BINARY" source-revision)" = "$CCID_REVISION"
         TMPDIR="$${TMPDIR:-/tmp}"
         export TMPDIR
+        if test -n "$CCID_JOB_REQUEST"; then
+          request_file=$(mktemp)
+          trap 'rm -f -- "$request_file"' EXIT
+          printf '%s\n' "$CCID_JOB_REQUEST" > "$request_file"
+          "$CI_TOOL_BINARY" execute-job --request "$request_file" --expect-commit "$CI_COMMIT_SHA"
+          exit
+        fi
         exec "$CI_TOOL_BINARY" check --archive "$SOURCE_ARCHIVE" --sha256 "$SOURCE_SHA256" --commit "$CI_COMMIT_SHA" --check "$CHECKS"

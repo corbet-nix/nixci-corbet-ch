@@ -45,3 +45,9 @@ checks = ["toolchain-runtime"]
 [checks.toolchain-smoke]
 kind = "commands"
 commands = [["bash", ".ci/toolchain-smoke.sh"]]
+
+[jobs.toolchain-smoke]
+scheduler = "crow"
+checks = ["toolchain-smoke"]
+workflow = "toolchain-smoke"
+command = ["bash", ".ci/toolchain-smoke.sh"]

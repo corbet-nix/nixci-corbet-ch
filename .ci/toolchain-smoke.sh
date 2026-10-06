@@ -7,7 +7,8 @@ set -euo pipefail
 : "${SMOKE_STATE:?Supply a persistent, dedicated smoke-test directory}"
 : "${SMOKE_REPOSITORY:?Supply the Rust fixture repository URL}"
 : "${SMOKE_REVISION:?Supply its exact commit}"
-: "${CI_TOOL_BINARY:?Use the checksum-verifying Crow adapter}"
+CI_TOOL_BINARY="${CI_TOOL_BINARY:-${CCID_BIN:-}}"
+: "${CI_TOOL_BINARY:?Use the checksum-verifying job adapter}"
 [[ $SMOKE_STATE = /* && $SMOKE_REVISION =~ ^[0-9a-f]{40}$ ]]
 test -x "$NIX_LD"
 printf 'runtime loader=%s libraries=%s\n' "$NIX_LD" "$NIX_LD_LIBRARY_PATH"
@@ -20,14 +21,15 @@ mkdir -p "$SMOKE_STATE"
 exec 9>"$SMOKE_STATE/lock"
 flock 9
 export PROTO_HOME="$SMOKE_STATE/proto" RUSTUP_HOME="$SMOKE_STATE/rustup"
+shared_cargo_home="${CARGO_HOME:-}"
 export CARGO_HOME="$SMOKE_STATE/cargo" CARGO_TARGET_DIR="$SMOKE_STATE/target"
 export PROTO_AUTO_CLEAN=false PROTO_TELEMETRY=false PROTO_YES=true
 export RUSTUP_INIT_SKIP_PATH_CHECK=yes RUSTUP_TOOLCHAIN=stable
 export CI_JOBS="${CI_JOBS:-2}" CARGO_BUILD_JOBS="${CI_JOBS:-2}"
 mkdir -p "$SMOKE_STATE/install" "$CARGO_HOME" "$RUSTUP_HOME"
 # Keep this toolchain's proxies separate from the shared package cache.
-if [[ ! -e $CARGO_HOME/registry && -d /caches/cargo/registry ]]; then
-  ln -s /caches/cargo/registry "$CARGO_HOME/registry"
+if [[ ! -e $CARGO_HOME/registry && -n $shared_cargo_home && -d $shared_cargo_home/registry ]]; then
+  ln -s "$shared_cargo_home/registry" "$CARGO_HOME/registry"
 fi
 cd "$SMOKE_STATE/install"
 export PATH="$CARGO_HOME/bin:$PATH"
