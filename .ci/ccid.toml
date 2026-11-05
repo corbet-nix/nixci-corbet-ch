@@ -46,12 +46,6 @@ checks = ["toolchain-runtime"]
 kind = "commands"
 commands = [["bash", ".ci/toolchain-smoke.sh"]]
 
-[jobs.toolchain-smoke]
-scheduler = "crow"
-checks = ["toolchain-smoke"]
-workflow = "toolchain-smoke"
-command = ["bash", ".ci/toolchain-smoke.sh"]
-
 [checks.native-status]
 kind = "nix"
 mode = "named"
