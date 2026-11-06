@@ -24,7 +24,7 @@
     # that come out -- rather than asserting that a module which merely mentions `nixk3s.apps`
     # evaluates.
     nixk3s = {
-      url = "git+https://git.corbet.ch/corbet-nix/nixk3s-corbet-ch.git?allRefs=1";
+      url = "git+https://git.corbet.ch/corbet-nix/nixk3s-corbet-ch.git";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.nixidy.follows = "nixidy";
     };
