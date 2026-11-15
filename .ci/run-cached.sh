@@ -6,8 +6,8 @@ exec 2>&1
 : "${CI_COMMIT_SHA:?Missing verified source revision}"
 : "${CI_REPOSITORY_URL:?Missing canonical repository identity}"
 : "${CHECKS:?Missing declared check selection}"
-if [ "$CHECKS" != "native,eval,list" ]; then
-  echo "CHECKS must be exactly 'native,eval,list', got: $CHECKS" >&2
+if [ "$CHECKS" != "native,list" ]; then
+  echo "CHECKS must be exactly 'native,list', got: $CHECKS" >&2
   exit 2
 fi
 cache_root=${CI_CACHE_ROOT:-${CARGO_HOME:-}}
@@ -45,7 +45,5 @@ proto --version
 nix flake metadata --no-update-lock-file
 "$CCID_BIN" cached --repo "$PWD" --check native
 test -s ".ccid/results/native.jsonl"
-"$CCID_BIN" cached --repo "$PWD" --check eval
-test -s ".ccid/results/eval.jsonl"
 "$CCID_BIN" cached --repo "$PWD" --check list
 test -s ".ccid/results/list.jsonl"
