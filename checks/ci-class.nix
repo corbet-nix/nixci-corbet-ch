@@ -48,6 +48,8 @@ let
           runAs = "forgejo-runner";
           properties = { Delegate = true; ProtectProc = "invisible"; MemoryMax = "infinity"; RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" ]; };
           environment.HOME = "/var/lib/forgejo-runner";
+          pre = [ "/bin/systemctl" "start" "wake-clone" ];
+          post = [ "/bin/systemctl" "start" "roll-back-clone" ];
           slots."0" = { name = "srv-0"; environment.SCCACHE_SERVER_PORT = "4230"; };
           slots."1" = { name = "srv-1"; environment.SCCACHE_SERVER_PORT = "4231"; };
         };
@@ -95,6 +97,9 @@ let
       && lib.elem "Delegate=yes" (builtins.head toml.pool).properties
       && lib.elem "RestrictAddressFamilies=AF_UNIX AF_INET" (builtins.head toml.pool).properties
       && lib.elem "MemoryMax=infinity" (builtins.head toml.pool).properties;
+    "pre and post commands reach the toml" =
+      (builtins.head toml.pool).pre == [ "/bin/systemctl" "start" "wake-clone" ]
+      && (builtins.head toml.pool).post == [ "/bin/systemctl" "start" "roll-back-clone" ];
     "slots carry their own environment" =
       (builtins.head (builtins.head toml.pool).slots) == { id = "0"; name = "srv-0"; environment.SCCACHE_SERVER_PORT = "4230"; };
     "the dispatcher is installed when set" = full.environment.systemPackages == [ pkgs.hello ];

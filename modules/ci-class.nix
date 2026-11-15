@@ -94,6 +94,23 @@ let
           `LoadCredential`. Either `Name=value` strings or a `serviceConfig`-style attrset.
         '';
       };
+      pre = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = ''
+          A command (argv) run as `runAs`, as a unit of its own, before the runner starts: it
+          takes the resource the job owns (the Windows test clone is woken). A failure keeps the
+          job with the forge, burns no registration and backs the slot off.
+        '';
+      };
+      post = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = ''
+          A command run after the job ended, whatever happened (the clone is rolled back). The
+          slot is free again only when it succeeded.
+        '';
+      };
       environment = mkOption {
         type = types.attrsOf types.str;
         default = { };
@@ -120,6 +137,7 @@ let
       runner = if p.runner == null then null else toString p.runner;
       template = if p.template == null then null else toString p.template;
       run_as = p.runAs;
+      inherit (p) pre post;
       properties = if builtins.isList p.properties then p.properties else toProperties p.properties;
       slots = lib.mapAttrsToList (id: s: {
         inherit id;
