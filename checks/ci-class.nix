@@ -10,11 +10,12 @@ let
         assertions = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
         environment.etc = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
         environment.systemPackages = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
+        systemd.services = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
       };
     };
   evalWith =
     extra:
-    (lib.evalModules { modules = [ stub module extra ]; }).config;
+    (lib.evalModules { specialArgs = { inherit pkgs; }; modules = [ stub module extra ]; }).config;
   failing = c: lib.filter (a: !a.assertion) c.assertions;
   instance = {
     nixci.ciClass.instances.ci-linux-0 = { };
@@ -29,6 +30,31 @@ let
   };
   decl = builtins.fromJSON full.environment.etc."nixci/ci-class.json".text;
 
+  service = evalWith {
+    nixci.ciClass = {
+      enable = true;
+      dispatcher = {
+        package = pkgs.hello;
+        service.enable = true;
+        mintCredential = "/run/secrets/forgejo-runner-mint";
+        forge = { api = "https://forge.example/api/v1"; runnerUrl = "https://forge.example/"; };
+        pools.linux = {
+          claimMib = 2048;
+          runner = "/run/current-system/sw/bin/forgejo-runner";
+          template = "/etc/forgejo-runner/slot-config.json";
+          runAs = "forgejo-runner";
+          properties = { Delegate = true; ProtectProc = "invisible"; MemoryMax = "infinity"; RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" ]; };
+          environment.HOME = "/var/lib/forgejo-runner";
+          slots."0" = { name = "srv-0"; environment.SCCACHE_SERVER_PORT = "4230"; };
+          slots."1" = { name = "srv-1"; environment.SCCACHE_SERVER_PORT = "4231"; };
+        };
+      };
+    };
+  };
+  svc = service.systemd.services.cwld-ci;
+  toml = builtins.fromTOML (builtins.readFile service.environment.etc."nixci/cwld-ci.toml".source);
+  hostPoolOnly = evalWith { nixci.ciClass = { enable = true; dispatcher.package = pkgs.hello; dispatcher.pools.linux = { runner = "/r"; template = "/t"; }; }; };
+
   cases = {
     "off by default: nothing written, nothing asserted" =
       let c = evalWith { }; in c.environment.etc == { } && c.assertions == [ ];
@@ -41,6 +67,27 @@ let
     "instances carry labels and guest os" =
       decl.instances.ci-linux-0 == { labels = [ "linux" ]; guest_os = "linux"; }
       && decl.instances.ci-win-0 == { labels = [ "windows" ]; guest_os = "windows"; };
+    "a host pool alone needs no ci instance" = failing hostPoolOnly == [ ];
+    "the service is off unless asked: no unit, no config file" =
+      full.systemd.services == { } && !(full.environment.etc ? "nixci/cwld-ci.toml");
+    "the service is complete and raises no assertion" = failing service == [ ];
+    "the unit is not wanted by multi-user.target and a switch never restarts it" =
+      svc.wantedBy == [ ] && svc.restartIfChanged == false && svc.stopIfChanged == false;
+    "the mint credential is a unit credential, not an argument" =
+      svc.serviceConfig.LoadCredential == [ "mint:/run/secrets/forgejo-runner-mint" ]
+      && !lib.hasInfix "mint" svc.serviceConfig.ExecStart;
+    "control groups stay writable for cgroup.kill" =
+      !(svc.serviceConfig.ProtectControlGroups or false) && !(svc.serviceConfig.ProtectKernelTunables or false);
+    "a drain waits for the jobs" = svc.serviceConfig.KillMode == "mixed" && svc.serviceConfig.TimeoutStopSec == "3h10min";
+    "the toml names the keys cwld reads" = toml.state_dir == "/var/lib/cwld-ci" && toml.forge.runner_url == "https://forge.example/";
+    "the pool reaches the toml with the runner properties" =
+      (builtins.head toml.pool).label == "linux"
+      && (builtins.head toml.pool).run_as == "forgejo-runner"
+      && lib.elem "Delegate=yes" (builtins.head toml.pool).properties
+      && lib.elem "RestrictAddressFamilies=AF_UNIX AF_INET" (builtins.head toml.pool).properties
+      && lib.elem "MemoryMax=infinity" (builtins.head toml.pool).properties;
+    "slots carry their own environment" =
+      (builtins.head (builtins.head toml.pool).slots) == { id = "0"; name = "srv-0"; environment.SCCACHE_SERVER_PORT = "4230"; };
     "the dispatcher is installed when set" = full.environment.systemPackages == [ pkgs.hello ];
   };
   failed = lib.attrNames (lib.filterAttrs (_: ok: !ok) cases);
