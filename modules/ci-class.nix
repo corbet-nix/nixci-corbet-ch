@@ -129,6 +129,7 @@ let
 
   dispatcherConfig = {
     state_dir = toString disp.stateDir;
+    state_directory = disp.runnerStateDirectory;
     forge = {
       inherit (disp.forge) api;
       runner_url = disp.forge.runnerUrl;
@@ -190,6 +191,22 @@ in
       type = types.path;
       default = "/var/lib/cwld-ci";
       description = "Job directories and runner caches (`slots/<slot>/job.<handle>`, `cache/<slot>`).";
+    };
+
+    dispatcher.account = mkOption {
+      type = types.str;
+      default = "cwld-ci";
+      description = "The unprivileged account the dispatcher runs as; created by this module.";
+    };
+
+    dispatcher.runnerStateDirectory = mkOption {
+      type = types.str;
+      default = "forgejo-runner";
+      description = ''
+        The runner account's state directory below /var/lib. The job units own
+        `slots/<slot>/job.<handle>` and `cache/<slot>` there as their `StateDirectory=`, so the
+        runner cache keeps its place and the dispatcher never touches the runner's tree.
+      '';
     };
 
     dispatcher.mintCredential = mkOption {
@@ -264,12 +281,28 @@ in
       source = tomlFormat.generate "cwld-ci.toml" dispatcherConfig;
     };
 
-    # The dispatcher runs as root, deliberately: starting a transient system unit, writing a job
-    # unit's `cgroup.kill` and removing a job tree that belongs to the runner account each need
-    # it, and any account allowed to start arbitrary system units is root-equivalent anyway. Jobs
-    # never see the mint credential: they run as `runAs` under `ProtectProc=invisible`.
-    # `ProtectControlGroups` and `ProtectKernelTunables` stay OFF: both make /sys/fs/cgroup
-    # read-only and `cgroup.kill` could not be written.
+    users.users.${disp.account} = lib.mkIf disp.service.enable {
+      isSystemUser = true;
+      group = disp.account;
+    };
+    users.groups.${disp.account} = lib.mkIf disp.service.enable { };
+
+    # The dispatcher is unprivileged. This rule lets exactly its account manage `cwld-ci-*`
+    # system units: start (transient), stop, kill. systemd attaches the unit name to the
+    # polkit request for stop and kill; it does not for StartTransientUnit, so a request
+    # without a name is allowed for this account too. The rule narrows names, not power: the
+    # properties of a unit the account starts are its own choice (`User=`, sandbox, ...).
+    security.polkit.extraConfig = lib.mkIf disp.service.enable ''
+      polkit.addRule(function (action, subject) {
+        if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "${disp.account}") {
+          var unit = action.lookup("unit");
+          if (unit === undefined || /^cwld-ci-[A-Za-z0-9._-]+\.service$/.test(unit)) {
+            return polkit.Result.YES;
+          }
+        }
+      });
+    '';
+
     systemd.services.cwld-ci = lib.mkIf disp.service.enable {
       description = "cwld CI dispatcher (ephemeral Forgejo runner per job, transient units)";
       after = [
@@ -290,6 +323,8 @@ in
       unitConfig.StartLimitIntervalSec = 0;
       serviceConfig = {
         ExecStart = "${lib.getExe' disp.package "cwld"} ci serve --config /etc/nixci/cwld-ci.toml";
+        User = disp.account;
+        Group = disp.account;
         LoadCredential = [ "mint:${disp.mintCredential}" ];
         # SIGTERM to the dispatcher only: it takes no new job and waits for the running ones
         KillMode = "mixed";
@@ -300,6 +335,9 @@ in
         ProtectHome = true;
         PrivateTmp = true;
         NoNewPrivileges = true;
+        ProtectKernelTunables = true;
+        ProtectControlGroups = true;
+        PrivateDevices = true;
         ProtectKernelModules = true;
         ProtectKernelLogs = true;
         ProtectClock = true;
@@ -307,6 +345,12 @@ in
         LockPersonality = true;
         RestrictRealtime = true;
         RestrictNamespaces = true;
+        RestrictSUIDSGID = true;
+        CapabilityBoundingSet = "";
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+        ];
         MemoryDenyWriteExecute = true;
         RestrictAddressFamilies = [
           "AF_UNIX"

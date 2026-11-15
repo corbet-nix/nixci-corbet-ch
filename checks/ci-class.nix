@@ -10,6 +10,9 @@ let
         assertions = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
         environment.etc = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
         environment.systemPackages = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
+        users.users = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+        users.groups = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
+        security.polkit.extraConfig = lib.mkOption { type = lib.types.lines; default = ""; };
         systemd.services = lib.mkOption { type = lib.types.attrsOf lib.types.anything; default = { }; };
       };
     };
@@ -76,8 +79,14 @@ let
     "the mint credential is a unit credential, not an argument" =
       svc.serviceConfig.LoadCredential == [ "mint:/run/secrets/forgejo-runner-mint" ]
       && !lib.hasInfix "mint" svc.serviceConfig.ExecStart;
-    "control groups stay writable for cgroup.kill" =
-      !(svc.serviceConfig.ProtectControlGroups or false) && !(svc.serviceConfig.ProtectKernelTunables or false);
+    "the dispatcher is an unprivileged account with no capabilities" =
+      svc.serviceConfig.User == "cwld-ci" && svc.serviceConfig.CapabilityBoundingSet == ""
+      && service.users.users.cwld-ci.isSystemUser;
+    "polkit lets that account manage cwld-ci units only" =
+      lib.hasInfix "subject.user == \"cwld-ci\"" service.security.polkit.extraConfig
+      && lib.hasInfix "cwld-ci-" service.security.polkit.extraConfig
+      && full.security.polkit.extraConfig == "";
+    "the runner state directory reaches the toml" = toml.state_directory == "forgejo-runner";
     "a drain waits for the jobs" = svc.serviceConfig.KillMode == "mixed" && svc.serviceConfig.TimeoutStopSec == "3h10min";
     "the toml names the keys cwld reads" = toml.state_dir == "/var/lib/cwld-ci" && toml.forge.runner_url == "https://forge.example/";
     "the pool reaches the toml with the runner properties" =
