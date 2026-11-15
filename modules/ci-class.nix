@@ -94,6 +94,16 @@ let
           `LoadCredential`. Either `Name=value` strings or a `serviceConfig`-style attrset.
         '';
       };
+      vm = mkOption {
+        type = types.nullOr (types.attrsOf types.anything);
+        default = null;
+        description = ''
+          `kind = "vm"` pools: how the clones are reached, as `[pool.vm]` of the cwld CI
+          configuration (`transport`, `wake`, `reset`, optional `ensure_clean`, `sync`,
+          `standby`, `guest_job`, `guest_tmp`, `credentials`, `placement`, `job_timeout_s`).
+          Every operation is a command run as a unit of `runAs`; `{slot}` is the instance.
+        '';
+      };
       pre = mkOption {
         type = types.listOf types.str;
         default = [ ];
@@ -138,6 +148,7 @@ let
       template = if p.template == null then null else toString p.template;
       run_as = p.runAs;
       inherit (p) pre post;
+      vm = p.vm;
       properties = if builtins.isList p.properties then p.properties else toProperties p.properties;
       slots = lib.mapAttrsToList (id: s: {
         inherit id;

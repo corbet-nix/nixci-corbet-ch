@@ -58,6 +58,8 @@ let
   };
   svc = service.systemd.services.cwld-ci;
   toml = builtins.fromTOML (builtins.readFile service.environment.etc."nixci/cwld-ci.toml".source);
+  vmPool = evalWith { nixci.ciClass = { enable = true; dispatcher = { package = pkgs.hello; service.enable = true; mintCredential = "/m"; forge = { api = "https://f/api/v1"; runnerUrl = "https://f/"; }; pools.macos = { kind = "vm"; runAs = "forgejo-runner"; template = "/t"; slots."mac-0".name = "srv-mac-0"; vm = { transport = [ "/bin/vm-dev" "{slot}" "pipe" "--" ]; wake = [ "/bin/vm-dev" "{slot}" "wake" ]; reset = [ "/bin/vm-dev" "{slot}" "reset" ]; }; }; }; }; };
+  vmToml = builtins.fromTOML (builtins.readFile vmPool.environment.etc."nixci/cwld-ci.toml".source);
   hostPoolOnly = evalWith { nixci.ciClass = { enable = true; dispatcher.package = pkgs.hello; dispatcher.pools.linux = { runner = "/r"; template = "/t"; }; }; };
 
   cases = {
@@ -100,6 +102,8 @@ let
     "pre and post commands reach the toml" =
       (builtins.head toml.pool).pre == [ "/bin/systemctl" "start" "wake-clone" ]
       && (builtins.head toml.pool).post == [ "/bin/systemctl" "start" "roll-back-clone" ];
+    "a vm pool reaches the toml with its commands" =
+      (builtins.head vmToml.pool).vm.wake == [ "/bin/vm-dev" "{slot}" "wake" ] && !((builtins.head toml.pool) ? vm);
     "slots carry their own environment" =
       (builtins.head (builtins.head toml.pool).slots) == { id = "0"; name = "srv-0"; environment.SCCACHE_SERVER_PORT = "4230"; };
     "the dispatcher is installed when set" = full.environment.systemPackages == [ pkgs.hello ];
