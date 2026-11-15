@@ -68,6 +68,10 @@
       nixosModules.default = ./modules/nixos.nix;
       nixosModules.reconciliation = ./modules/reconciliation.nix;
 
+      # The deployment hook for the `ci` cwld class: a placeholder until the CI lane delivers the
+      # dispatcher (enabling it without one is refused at eval time). Off; no host enables it yet.
+      nixosModules.ciClass = ./modules/ci-class.nix;
+
       systemManagerModules.nixci = ./modules/clients.nix;
       systemManagerModules.default = ./modules/clients.nix;
 
@@ -105,6 +109,10 @@
           # `lib.evalModules`: what a selection resolves to on every plane a backend reads, and the
           # tripwire that fires the moment a package is assigned without this file being revisited.
           clients-eval = import ./checks/clients-eval.nix { inherit pkgs; };
+          ci-class = import ./checks/ci-class.nix {
+            inherit pkgs;
+            module = self.nixosModules.ciClass;
+          };
           repository-policy = import ./checks/repository-policy.nix { inherit pkgs; };
           reconciliation = import ./checks/reconciliation.nix { inherit pkgs; };
           toolchain-runtime = import ./checks/toolchain-runtime.nix {

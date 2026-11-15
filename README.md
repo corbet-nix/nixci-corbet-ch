@@ -376,3 +376,9 @@ that ship *from* this platform rather than being part of it).
 ## Licence
 
 Outbound licence is `MIT OR Apache-2.0`. See `LICENSE-MIT` and `LICENSE-APACHE`; every source file carries `SPDX-License-Identifier: MIT OR Apache-2.0`.
+
+## `ci` class hook (placeholder)
+
+`nixosModules.ciClass` declares the instances of the VM/GPU system's `ci` class (ephemeral, one job, then reset;
+the Forgejo runner inside) and renders `/etc/nixci/ci-class.json`. It is a placeholder until the CI lane delivers the
+dispatcher: enabling it without `nixci.ciClass.dispatcher.package` is refused at eval time. Off; no host enables it.
