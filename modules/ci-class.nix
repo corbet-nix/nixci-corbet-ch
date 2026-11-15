@@ -61,6 +61,14 @@ let
         default = "host";
         description = "`host`: a transient unit per job. `vm`: a ci-class instance (needs a VM driver).";
       };
+      aliases = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = ''
+          More labels this pool serves: a job that asks for exactly one of them runs here too.
+          The runner template must carry them as well (the forge matches the registration).
+        '';
+      };
       claimMib = mkOption {
         type = types.ints.positive;
         default = 2048;
@@ -141,7 +149,7 @@ let
     label: p:
     lib.filterAttrs (_: v: v != null) {
       inherit label;
-      inherit (p) kind environment;
+      inherit (p) kind environment aliases;
       claim_mib = p.claimMib;
       pickup_s = p.pickupSeconds;
       runner = if p.runner == null then null else toString p.runner;
@@ -159,6 +167,7 @@ let
   dispatcherConfig = {
     state_dir = toString disp.stateDir;
     state_directory = disp.runnerStateDirectory;
+    inherit (disp) slice;
     forge = {
       inherit (disp.forge) api;
       runner_url = disp.forge.runnerUrl;
@@ -226,6 +235,12 @@ in
       type = types.str;
       default = "cwld-ci";
       description = "The unprivileged account the dispatcher runs as; created by this module.";
+    };
+
+    dispatcher.slice = mkOption {
+      type = types.str;
+      default = "system.slice";
+      description = "The slice the job units run in (`systemd-run --slice`).";
     };
 
     dispatcher.runnerStateDirectory = mkOption {
