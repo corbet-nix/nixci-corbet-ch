@@ -28,6 +28,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.nixidy.follows = "nixidy";
     };
+
+    # The `cwld` source the dispatcher package is built from (`packages.<system>.cwld`, the
+    # `cwld ci serve` of the ci class). Not a flake. It is fetched only when that package is
+    # evaluated, so a consumer of the modules never pays for it.
+    cwld-src = {
+      url = "git+https://git.corbet.ch/corbet-infra/cwld.git?ref=main";
+      flake = false;
+    };
   };
 
   outputs =
@@ -36,6 +44,7 @@
       nixpkgs,
       nixidy,
       nixk3s,
+      cwld-src,
     }:
     let
       lib = nixpkgs.lib;
@@ -71,6 +80,34 @@
       # The deployment hook for the `ci` cwld class: a placeholder until the CI lane delivers the
       # dispatcher (enabling it without one is refused at eval time). Off; no host enables it yet.
       nixosModules.ciClass = ./modules/ci-class.nix;
+
+      # `cwld` itself (the binary the module's `dispatcher.package` takes). Built from the pinned
+      # `cwld-src`; its two git dependencies (cdct, cdrv) are fetched by the locked revision of
+      # the crate lockfile, so bumping the pin is one `nix flake update cwld-src`.
+      packages = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor system;
+        in
+        {
+          cwld = pkgs.rustPlatform.buildRustPackage {
+            pname = "cwld";
+            version = "0.1.0-${cwld-src.shortRev or "dirty"}";
+            src = cwld-src;
+            cargoLock = {
+              lockFile = "${cwld-src}/Cargo.lock";
+              allowBuiltinFetchGit = true;
+            };
+            # the tests run in cwld's own CI (and need systemd-run fixtures); the package is the binary
+            doCheck = false;
+            meta = {
+              description = "The workload runtime (cwld ci serve is the CI dispatcher)";
+              mainProgram = "cwld";
+              license = lib.licenses.lgpl3Only;
+            };
+          };
+        }
+      );
 
       systemManagerModules.nixci = ./modules/clients.nix;
       systemManagerModules.default = ./modules/clients.nix;

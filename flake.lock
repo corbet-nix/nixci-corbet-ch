@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "cwld-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794748984,
+        "narHash": "sha256-qhuJ89jgqTLrTh8dQgPlTN8RLR7k9zZ7ghkeaalIrFA=",
+        "ref": "main",
+        "rev": "84a650ad9fcef900454cb0bcff8914a44ff07582",
+        "revCount": 24,
+        "type": "git",
+        "url": "https://git.corbet.ch/corbet-infra/cwld.git"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "https://git.corbet.ch/corbet-infra/cwld.git"
+      }
+    },
     "flake-utils": {
       "inputs": {
         "systems": "systems"
@@ -94,6 +111,7 @@
     },
     "root": {
       "inputs": {
+        "cwld-src": "cwld-src",
         "nixidy": "nixidy",
         "nixk3s": "nixk3s",
         "nixpkgs": "nixpkgs"
