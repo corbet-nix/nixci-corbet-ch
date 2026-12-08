@@ -50,8 +50,8 @@ let
           environment.HOME = "/var/lib/forgejo-runner";
           pre = [ "/bin/systemctl" "start" "wake-clone" ];
           post = [ "/bin/systemctl" "start" "roll-back-clone" ];
-          slots."0" = { name = "srv-0"; environment.SCCACHE_SERVER_PORT = "4230"; };
-          slots."1" = { name = "srv-1"; environment.SCCACHE_SERVER_PORT = "4231"; };
+          slots."0" = { name = "runner-0"; environment.SCCACHE_SERVER_PORT = "4230"; };
+          slots."1" = { name = "runner-1"; environment.SCCACHE_SERVER_PORT = "4231"; };
         };
       };
     };
@@ -105,7 +105,7 @@ let
     "a vm pool reaches the toml with its commands" =
       (builtins.head vmToml.pool).vm.wake == [ "/bin/vm-dev" "{slot}" "wake" ] && !((builtins.head toml.pool) ? vm);
     "slots carry their own environment" =
-      (builtins.head (builtins.head toml.pool).slots) == { id = "0"; name = "srv-0"; environment.SCCACHE_SERVER_PORT = "4230"; };
+      (builtins.head (builtins.head toml.pool).slots) == { id = "0"; name = "runner-0"; environment.SCCACHE_SERVER_PORT = "4230"; };
     "the dispatcher is installed when set" = full.environment.systemPackages == [ pkgs.hello ];
   };
   failed = lib.attrNames (lib.filterAttrs (_: ok: !ok) cases);

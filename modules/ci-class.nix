@@ -41,7 +41,7 @@ let
     options = {
       name = mkOption {
         type = types.str;
-        description = "The runner name this slot registers under (`srv-0`).";
+        description = "The runner name this slot registers under (`runner-0`).";
       };
       environment = mkOption {
         type = types.attrsOf types.str;
