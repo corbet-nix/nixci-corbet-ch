@@ -26,7 +26,7 @@ bounded periodic `cfrg` forge reconciliation.
 | `nixosModules.reconciliation` | `modules/reconciliation.nix`: periodic `cfrg` reconciliation. |
 | `nixosModules.ciClass` | `modules/ci-class.nix`: the `ci` cwld class deployment hook. |
 | `systemManagerModules.nixci`, `systemManagerModules.default` | `modules/clients.nix`: client policy and package-name lists, also the Arch backend. |
-| `packages.<system>.cwld` | The `cwld` binary built from the pinned `cwld-src` input. |
+| `packages.<system>.cwld` | The `cwld` binary: the released static build of the cwld repository, fetched by version and checksum. |
 | `packages.x86_64-linux.forgejo-runner-darwin`, `.forgejo-runner-freebsd`, `.git-lfs-darwin` | Go cross-builds of nixpkgs' `forgejo-runner` (macOS and FreeBSD guests) and `git-lfs` (macOS guest) for `amd64`, which a VM driver copies onto the build guest. Nothing runs on the build host. |
 | `lib.clientsPolicy`, `lib.repositoryPolicy`, `lib.cluster`, `lib.argo`, `lib.systems`, `lib.clients` | Module and catalogue values for consumers that compose them directly. |
 | `checks.<system>.<name>` | The checks listed under [Checks and tests](#checks-and-tests). |
@@ -44,7 +44,6 @@ Flake inputs that are family repositories:
 |---|---|
 | `nixk3s` | The app grammar (`nixk3s.apps`, `nixk3s.addressing`, `lib.mkConsumerModule`) that the cluster module defines into. Checks-only. |
 | `nixidy` | The renderer (`nixidy.lib.mkEnv`) used to render and check the cluster and Argo modules. Checks-only. |
-| `cwld-src` | Non-flake source used to build `packages.<system>.cwld`. |
 
 `nixpkgs` also follows through. No sibling `nix*` repository in the family currently lists `nixci`
 as a flake input.
