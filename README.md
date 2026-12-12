@@ -27,7 +27,6 @@ bounded periodic `cfrg` forge reconciliation.
 | `nixosModules.ciClass` | `modules/ci-class.nix`: the `ci` cwld class deployment hook. |
 | `systemManagerModules.nixci`, `systemManagerModules.default` | `modules/clients.nix`: client policy and package-name lists, also the Arch backend. |
 | `packages.<system>.cwld` | The `cwld` binary: the released static build of the cwld repository, fetched by version and checksum. |
-| `packages.x86_64-linux.forgejo-runner-darwin`, `.forgejo-runner-freebsd`, `.git-lfs-darwin` | Go cross-builds of nixpkgs' `forgejo-runner` (macOS and FreeBSD guests) and `git-lfs` (macOS guest) for `amd64`, which a VM driver copies onto the build guest. Nothing runs on the build host. |
 | `lib.clientsPolicy`, `lib.repositoryPolicy`, `lib.cluster`, `lib.argo`, `lib.systems`, `lib.clients` | Module and catalogue values for consumers that compose them directly. |
 | `checks.<system>.<name>` | The checks listed under [Checks and tests](#checks-and-tests). |
 | `formatter.<system>` | `nixfmt-rfc-style`. |
@@ -520,7 +519,7 @@ and chart coordinate in `lib/systems.nix`; it is not part of `nix flake check`.
 | `modules/nixos.nix` | NixOS client backend. |
 | `modules/reconciliation.nix` | Periodic `cfrg` reconciliation service and timer. |
 | `modules/ci-class.nix` | `ci` cwld class deployment hook. |
-| `pkgs/` | The guest runner and git-lfs cross-builds (`forgejo-runner-cross.nix`, `git-lfs-darwin.nix`). |
+| `pkgs/cwld.nix` | The released `cwld` binary, fetched by version and checksum. |
 | `checks/` | The nine checks above and the Python reconciliation fixtures. |
 | `examples/all/values.nix` | Placeholder values for the cluster render check. |
 | `examples/argo/values.nix` | Placeholder values for the Argo render check. |

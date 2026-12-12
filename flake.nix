@@ -82,20 +82,6 @@
         {
           cwld = pkgs.callPackage ./pkgs/cwld.nix { };
         }
-        # Guest-side tools for the macOS and FreeBSD build guests: Go cross-builds of nixpkgs'
-        # forgejo-runner and git-lfs, which a driver copies onto the guest. They are built on and
-        # for x86_64 hosts only, so no other system exports them.
-        // lib.optionalAttrs (system == "x86_64-linux") {
-          forgejo-runner-darwin = pkgs.callPackage ./pkgs/forgejo-runner-cross.nix {
-            goos = "darwin";
-            description = "forgejo-runner cross-built for macOS x86_64 (the build guest's runner)";
-          };
-          forgejo-runner-freebsd = pkgs.callPackage ./pkgs/forgejo-runner-cross.nix {
-            goos = "freebsd";
-            description = "forgejo-runner cross-built for FreeBSD x86_64 (the build guest's runner)";
-          };
-          git-lfs-darwin = pkgs.callPackage ./pkgs/git-lfs-darwin.nix { };
-        }
       );
 
       systemManagerModules.nixci = ./modules/clients.nix;
