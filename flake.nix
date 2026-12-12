@@ -79,7 +79,8 @@
         let
           pkgs = pkgsFor system;
         in
-        {
+        # cwld is released for x86_64 Linux only (pkgs/cwld.nix fetches that binary), so no other system exports it
+        lib.optionalAttrs (system == "x86_64-linux") {
           cwld = pkgs.callPackage ./pkgs/cwld.nix { };
         }
       );
