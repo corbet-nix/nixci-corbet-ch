@@ -482,9 +482,8 @@ Evaluation fails, rather than warning, when:
 | `cluster-render` | Reads the rendered manifests with `yq` and asserts namespaces, read-only cache mounts, backed versus unbacked caches, the derived server address, chart and schedule pass-through, server-side apply/diff, the absence of any Service in the execution namespace, and the absence of control-plane Secret names from execution-plane manifests. |
 
 The checks are selected in `.ci/ccid.toml` for the shared `ccid` runner, with `native`, `eval`,
-`list`, `all-systems` and per-check selectors. `.github/workflows/ci.yml` runs `nix flake check` on
-an `aarch64-linux` runner for pushes and pull requests, and adds an `x86_64-linux` runner for manual,
-release and tag runs. The `.forgejo/workflows/` files are generated adapters. Two command jobs are
+`list`, `all-systems` and per-check selectors. The `.forgejo/workflows/` files are the generated
+Forgejo Actions adapters. Two command jobs are
 also declared in `.ci/ccid.toml`: `policy` runs `.ci/validate-policy.sh`, which validates the
 generated policy JSON with the `cfrg` binary, and `toolchain-smoke` runs `.ci/toolchain-smoke.sh`
 on an already provisioned worker.

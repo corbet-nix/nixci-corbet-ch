@@ -31,7 +31,7 @@ let
         capabilities = [ "linux-x86_64" ];
       };
       backup = {
-        driver = "crow";
+        driver = "forgejo";
         forge = "mirror";
         execution = "owned";
         capabilities = [ "linux-x86_64" ];

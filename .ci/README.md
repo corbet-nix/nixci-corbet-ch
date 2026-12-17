@@ -5,6 +5,6 @@ The default selection is `native`. Native Linux success does not certify a forei
 Additional coverage limits:
 
 - Independent exact check inventory clients-eval/cluster-eval/cluster-render must survive command extraction.
-- Remote-current native ARM matrix is additional mandatory platform coverage; an x86 Crow pass cannot replace it.
+- There is no native ARM run: the GitHub workflow that ran it is removed and no Forgejo runner label is aarch64 (`linux`, `windows`, `macos`). An x86 Linux pass does not certify `aarch64-linux`; the `systems` check only proves that the flake still declares the same checks for it.
 
-Hosted Actions keeps native ARM automatic and preserves the full manual matrix; Crow runs the portable x86 checks. The independent cross-system inventory assertion remains automatic in Actions.
+Forgejo Actions runs the portable x86 checks in the `verify` job of `.forgejo/workflows/ci.yml` (started by hand: `events = ["manual"]`). The check inventory is asserted there twice: `expected_checks` on the `native` and `list` checks must equal the flake's check names exactly, and the `systems` check (`.ci/assert-systems.sh`) asserts the declared systems and that each system declares the same names.

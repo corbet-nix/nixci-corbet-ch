@@ -2,26 +2,15 @@
   "schema": 1,
   "generator": "ccid render v1",
   "tool_revision": "",
-  "manifest_sha256": "07b88bad55eadcae8ae4e7ebd5e5b4c0d09190c193defffce177abaddd7a6f59",
+  "manifest_sha256": "91e310bbe5f8319ccda9f0a71c16e77650c83db46235962a42c85cd0c09a8d62",
   "jobs": {
-    "portable-paths": {
-      "job": "portable-paths",
-      "scheduler": "forgejo",
-      "checks": [
-        "portable-paths"
-      ],
-      "workflow": "portable-paths",
-      "command": [
-        "ccid:run-declared-checks"
-      ],
-      "runs_on": "linux"
-    },
     "verify": {
       "job": "verify",
       "scheduler": "forgejo",
       "checks": [
         "native",
-        "list"
+        "list",
+        "systems"
       ],
       "workflow": "ci",
       "command": [
@@ -32,6 +21,7 @@
       "events": [
         "manual"
       ],
+      "fold_portable_paths": "report",
       "archive_inputs": true
     }
   }

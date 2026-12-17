@@ -27,6 +27,12 @@ expected_checks = ["argo-render", "ci-class", "clients-eval", "cluster-eval", "c
 kind = "commands"
 commands = [["bash", ".ci/validate-policy.sh"]]
 
+# The cross-system tripwire of the removed GitHub workflow: the declared systems, and the same check
+# names on each. The exact name list is `expected_checks` above.
+[checks.systems]
+kind = "commands"
+commands = [["bash", ".ci/assert-systems.sh"]]
+
 [checks.argo]
 kind = "nix"
 mode = "named"
@@ -56,7 +62,7 @@ render_schema = 2
 [jobs.verify]
 scheduler = "forgejo"
 runs_on = "linux"
-checks = ["native", "list"]
+checks = ["native", "list", "systems"]
 workflow = "ci"
 command = ["bash", ".ci/run-cached.sh"]
 events = ["manual"]

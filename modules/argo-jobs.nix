@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-# Exact staged repository jobs, shared with the Crow adapter.
+# Exact staged repository jobs, shared with the scheduler adapters.
 { config, lib, ... }:
 let
   cfg = config.nixci.argo;
