@@ -73,15 +73,18 @@
       nixosModules.ciClass = ./modules/ci-class.nix;
 
       # `cwld` itself (the binary the module's `dispatcher.package` takes): the released static
-      # binary of the cwld repository, fetched by version and checksum (pkgs/cwld.nix).
+      # binary of the cwld repository, fetched by version and checksum (pkgs/cwld.nix); and `wild-cc`,
+      # the released link driver of the cidb repository (pkgs/wild-cc.nix).
       packages = forAllSystems (
         system:
         let
           pkgs = pkgsFor system;
         in
-        # cwld is released for x86_64 Linux only (pkgs/cwld.nix fetches that binary), so no other system exports it
+        # cwld is released for x86_64 Linux only (pkgs/cwld.nix fetches that binary) and wild-cc's cross test is x86_64's, so no other system exports them
         lib.optionalAttrs (system == "x86_64-linux") {
           cwld = pkgs.callPackage ./pkgs/cwld.nix { };
+          # the released link driver with this nixpkgs' unwrapped Wild and mold (pkgs/wild-cc.nix)
+          wild-cc = pkgs.callPackage ./pkgs/wild-cc.nix { };
         }
       );
 

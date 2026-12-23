@@ -27,6 +27,7 @@ bounded periodic `cfrg` forge reconciliation.
 | `nixosModules.ciClass` | `modules/ci-class.nix`: the `ci` cwld class deployment hook. |
 | `systemManagerModules.nixci`, `systemManagerModules.default` | `modules/clients.nix`: client policy and package-name lists, also the Arch backend. |
 | `packages.x86_64-linux.cwld` | The `cwld` binary: the released static build of the cwld repository, fetched by version and checksum (released for x86_64 Linux only). |
+| `packages.x86_64-linux.wild-cc` | The Rust link driver `wild-cc`: the released script of the cidb repository, fetched by version and checksum, with the unwrapped Wild and mold of the consumer's nixpkgs; its real-link test runs in the package's install check. |
 | `lib.clientsPolicy`, `lib.repositoryPolicy`, `lib.cluster`, `lib.argo`, `lib.systems`, `lib.clients` | Module and catalogue values for consumers that compose them directly. |
 | `checks.<system>.<name>` | The checks listed under [Checks and tests](#checks-and-tests). |
 | `formatter.<system>` | `nixfmt-rfc-style`. |
