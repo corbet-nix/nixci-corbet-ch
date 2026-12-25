@@ -1,0 +1,72 @@
+{
+  "cidr": {
+    "version": "0.1.3",
+    "url": "https://git.corbet.ch/corbet-forge/cidr/releases/download/v0.1.3/cidr-v0.1.3-x86_64-unknown-linux-musl",
+    "sha256": "bf6a92e79b137891ec7d30eeecbd99b41c33b26595413dee1f6fa5ccb06bc701"
+  },
+  "cida": {
+    "version": "0.4.0",
+    "url": "https://git.corbet.ch/corbet-forge/cida/releases/download/v0.4.0/cida-v0.4.0-x86_64-unknown-linux-musl",
+    "sha256": "dd7ef8c68e0678965563769ffdd9412262cf8f4aadd22612ead7f8f2199d2440"
+  },
+  "switchgate": {
+    "version": "0.1.2",
+    "url": "https://git.corbet.ch/corbet-forge/cidv/releases/download/switchgate-v0.1.2/switchgate-v0.1.2-x86_64-unknown-linux-musl",
+    "sha256": "588f68250874ba161ee47355ecb0d0811df0eff45509274470f353c48e1ec5ac"
+  },
+  "verifysig": {
+    "version": "0.1.3",
+    "url": "https://git.corbet.ch/corbet-forge/cidv/releases/download/verifysig-v0.1.3/verifysig-v0.1.3-x86_64-unknown-linux-musl",
+    "sha256": "fc09d8888a14bac1ebd84db0c78e41523b43b5a49919dfb3bb88d7b3cbdda736"
+  },
+  "cidg-hook": {
+    "version": "0.5.5",
+    "url": "https://git.corbet.ch/corbet-forge/cidg/releases/download/v0.5.5/cidg-hook-v0.5.5-x86_64-unknown-linux-musl",
+    "sha256": "109bb9ed3249190f2ed275624da4e2ad89adc1978be7fd94349b39757b03377a"
+  },
+  "cidg-flag-probe": {
+    "version": "0.5.5",
+    "url": "https://git.corbet.ch/corbet-forge/cidg/releases/download/v0.5.5/cidg-flag-probe-v0.5.5-x86_64-unknown-linux-musl",
+    "sha256": "393249e084ffae11b79c50981fc2f1a637be07ffd6ebeb9a7741053b7a8d9a07"
+  },
+  "cidp": {
+    "version": "0.2.0",
+    "url": "https://git.corbet.ch/corbet-forge/cidp/releases/download/v0.2.0/cidp-v0.2.0-x86_64-unknown-linux-musl",
+    "sha256": "921499850459d1d756457eff220118da8a37215f4677775e26cc012ebdc77ccf"
+  },
+  "leak-scan": {
+    "version": "0.1.0",
+    "url": "https://git.corbet.ch/corbet-forge/cidx/releases/download/leakscan-v0.1.0/leak-scan-v0.1.0-x86_64-unknown-linux-musl",
+    "sha256": "dbb045ecc02de2756d988eef45cf8539c3b568f1fddfb6f2552967b219674225"
+  },
+  "cidx-guard": {
+    "version": "0.1.0",
+    "url": "https://git.corbet.ch/corbet-forge/cidx/releases/download/guard-v0.1.0/cidx-guard-v0.1.0-x86_64-unknown-linux-musl",
+    "sha256": "885b2ea14c1c8ea3e6514bb0dfbac5042f3999767eaea3be9d587a80c3c47452"
+  },
+  "cfrg": {
+    "version": "0.5.5",
+    "url": "https://git.corbet.ch/corbet-forge/cfrg/releases/download/v0.5.5/cfrg-v0.5.5-x86_64-unknown-linux-gnu",
+    "sha256": "e0dd60253ebcbaec94a43e56dfd6912c3e8a45deaa7aea4a49b77a0162fc57aa"
+  },
+  "cfrg-serve": {
+    "version": "0.5.5",
+    "url": "https://git.corbet.ch/corbet-forge/cfrg/releases/download/v0.5.5/cfrg-serve-v0.5.5-x86_64-unknown-linux-gnu",
+    "sha256": "850f2f49a52fc844a979dfb89b048ac5677c2860b8574aa695137aaa3605ee5e"
+  },
+  "forgejo-runner-darwin": {
+    "version": "0.5.8",
+    "url": "https://git.corbet.ch/corbet-forge/cfrg/releases/download/v0.5.8/forgejo-runner-v13.3.0-x86_64-apple-darwin",
+    "sha256": "50afa484c3f7bec2e25e95a22626c5c35ba57168f143bba3c42b6880a8fdfec8"
+  },
+  "forgejo-runner-freebsd": {
+    "version": "0.5.8",
+    "url": "https://git.corbet.ch/corbet-forge/cfrg/releases/download/v0.5.8/forgejo-runner-v13.3.0-x86_64-unknown-freebsd",
+    "sha256": "967de46421ea37744c0e6289e0565e9c0617e4d7642524832582d9a92c2cc2da"
+  },
+  "git-lfs-darwin": {
+    "version": "0.5.8",
+    "url": "https://git.corbet.ch/corbet-forge/cfrg/releases/download/v0.5.8/git-lfs-v3.8.1-x86_64-apple-darwin",
+    "sha256": "10fa518ee7a4552dfeb36369c59a52a2be5b9b032cf414ccfe4a0c873cbe5c32"
+  }
+}

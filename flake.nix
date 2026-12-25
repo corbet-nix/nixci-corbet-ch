@@ -86,6 +86,8 @@
           # the released link driver with this nixpkgs' unwrapped Wild and mold (pkgs/wild-cc.nix)
           wild-cc = pkgs.callPackage ./pkgs/wild-cc.nix { };
         }
+        # the released programs of the CI family (pins.json)
+        // lib.optionalAttrs (system == "x86_64-linux") (removeAttrs (pkgs.callPackage ./pkgs/released.nix { }) [ "override" "overrideDerivation" ])
       );
 
       systemManagerModules.nixci = ./modules/clients.nix;
@@ -125,6 +127,7 @@
           # `lib.evalModules`: what a selection resolves to on every plane a backend reads, and the
           # tripwire that fires the moment a package is assigned without this file being revisited.
           clients-eval = import ./checks/clients-eval.nix { inherit pkgs; };
+          released-pins = import ./checks/pins.nix { inherit pkgs; };
           ci-class = import ./checks/ci-class.nix {
             inherit pkgs;
             module = self.nixosModules.ciClass;
