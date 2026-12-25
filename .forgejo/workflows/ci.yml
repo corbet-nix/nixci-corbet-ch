@@ -6,6 +6,8 @@ name: ci
 on:
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 concurrency:
   group: ccid-ci-${{ github.ref }}
   # prettier-ignore

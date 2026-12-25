@@ -6,22 +6,22 @@ project = "nixci"
 [checks.native]
 kind = "nix"
 mode = "native"
-expected_checks = ["argo-render", "ci-class", "clients-eval", "cluster-eval", "cluster-render", "native-status", "reconciliation", "repository-policy", "toolchain-runtime"]
+expected_checks = ["argo-render", "ci-class", "clients-eval", "cluster-eval", "cluster-render", "native-status", "reconciliation", "released-pins", "repository-policy", "toolchain-runtime"]
 
 [checks.eval]
 kind = "nix"
 mode = "eval"
-expected_checks = ["argo-render", "ci-class", "clients-eval", "cluster-eval", "cluster-render", "native-status", "reconciliation", "repository-policy", "toolchain-runtime"]
+expected_checks = ["argo-render", "ci-class", "clients-eval", "cluster-eval", "cluster-render", "native-status", "reconciliation", "released-pins", "repository-policy", "toolchain-runtime"]
 
 [checks.list]
 kind = "nix"
 mode = "list"
-expected_checks = ["argo-render", "ci-class", "clients-eval", "cluster-eval", "cluster-render", "native-status", "reconciliation", "repository-policy", "toolchain-runtime"]
+expected_checks = ["argo-render", "ci-class", "clients-eval", "cluster-eval", "cluster-render", "native-status", "reconciliation", "released-pins", "repository-policy", "toolchain-runtime"]
 
 [checks.all-systems]
 kind = "nix"
 mode = "all-systems"
-expected_checks = ["argo-render", "ci-class", "clients-eval", "cluster-eval", "cluster-render", "native-status", "reconciliation", "repository-policy", "toolchain-runtime"]
+expected_checks = ["argo-render", "ci-class", "clients-eval", "cluster-eval", "cluster-render", "native-status", "reconciliation", "released-pins", "repository-policy", "toolchain-runtime"]
 
 [checks.policy]
 kind = "commands"
@@ -65,4 +65,3 @@ runs_on = "linux"
 checks = ["native", "list", "systems"]
 workflow = "ci"
 command = ["bash", ".ci/run-cached.sh"]
-events = ["push"]

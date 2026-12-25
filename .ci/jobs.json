@@ -2,7 +2,7 @@
   "schema": 1,
   "generator": "ccid render v1",
   "tool_revision": "",
-  "manifest_sha256": "09064561a2cbf88138a2e1654ec65f865d8edf2f93600b4383a07c69c746f433",
+  "manifest_sha256": "195c1028c6f0747c9f983b20da6a9b802fd65033945adad8cbf9037c27b9a751",
   "jobs": {
     "verify": {
       "job": "verify",
@@ -18,9 +18,6 @@
         ".ci/run-cached.sh"
       ],
       "runs_on": "linux",
-      "events": [
-        "push"
-      ],
       "fold_portable_paths": "report",
       "archive_inputs": true
     }
